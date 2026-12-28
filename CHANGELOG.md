@@ -9,6 +9,7 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the vers
 ### Added
 
 - The template itself: one page, one test, and the pipeline that checks both.
+- markdownlint with a config for these docs, run as the `Markdown` check on every pull request.
 
 ## [0.1.0] - 2026-12-28
 

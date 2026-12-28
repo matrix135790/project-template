@@ -22,7 +22,7 @@ goes to real use.
    pull request like any other change.
 2. Tag the commit and push the tag:
 
-   ```
+   ```sh
    git switch main && git pull
    git tag -a v1.3.0 -m "v1.3.0"
    git push origin v1.3.0
@@ -47,7 +47,7 @@ one the client already has.
 
 Deploy is a push to `main`, so the way back is a new commit that reverts the change:
 
-```
+```sh
 git revert <commit>
 ```
 

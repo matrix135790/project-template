@@ -3,7 +3,7 @@
 The same labels in every project, so a board or a search means the same thing everywhere. Create
 them once in a new project:
 
-```
+```sh
 npm run labels
 ```
 

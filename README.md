@@ -13,15 +13,15 @@ whole pipeline on the new repository without a single edit.
    stay private.
 2. Clone it and install:
 
-   ```
+   ```sh
    git clone https://github.com/matrix135790/<new-project>.git
    cd <new-project>
    npm ci
    npx playwright install chromium
    ```
 
-3. Run it: `npm start` opens the page at http://127.0.0.1:4173; `npm test`, `npm run lint` and
-   `npm run html-validate` run the checks.
+3. Run it: `npm start` opens the page at <http://127.0.0.1:4173>; `npm test`, `npm run lint`,
+   `npm run html-validate` and `npm run markdownlint` run the checks.
 4. Turn on Pages once: **Settings → Pages → Source: GitHub Actions**. The site then lands at
    `https://<owner>.github.io/<new-project>/`.
 5. Work through [Make it yours](#make-it-yours) before the first client sees anything.
@@ -40,6 +40,7 @@ whole pipeline on the new repository without a single edit.
 | `scripts/lighthouse-scores.js` | Prints the measured scores into the CI log.                           |
 | `eslint.config.js`             | ESLint: the bug-catching rules, with formatting left to Prettier.     |
 | `html-validate.config.js`      | html-validate: the page's structure and its accessibility.            |
+| `.markdownlint.jsonc`          | markdownlint: the docs' headings, lists, fences and links.            |
 | `scripts/setup-labels.sh`      | Creates the label set in a new project.                               |
 | `.github/workflows/`           | `test`, `secrets`, `lighthouse`, `deploy`.                            |
 | `.github/ISSUE_TEMPLATE/`      | Client request and bug forms.                                         |
@@ -53,12 +54,12 @@ whole pipeline on the new repository without a single edit.
 
 Every workflow runs on the template itself and on every project made from it.
 
-| Workflow     | Runs on                      | Fails when                                                                                                                                                |
-| ------------ | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `test`       | push to `main`, pull request | a test fails on the sources or on the built site, the formatting is off, ESLint finds a problem, or html-validate finds a structural or accessibility one |
-| `secrets`    | every push and pull request  | gitleaks finds a credential anywhere in the history                                                                                                       |
-| `lighthouse` | push to `main`, pull request | performance < 0.90, accessibility < 0.95, best practices < 0.95, or the page passes 300 KB                                                                |
-| `deploy`     | push to `main`, manual       | the tests fail, the build fails, or Pages cannot be published                                                                                             |
+| Workflow     | Runs on                      | Fails when                                                                                                                                                                                        |
+| ------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `test`       | push to `main`, pull request | a test fails on the sources or on the built site, the formatting is off, ESLint finds a problem, html-validate finds a structural or accessibility one, or markdownlint finds a fault in the docs |
+| `secrets`    | every push and pull request  | gitleaks finds a credential anywhere in the history                                                                                                                                               |
+| `lighthouse` | push to `main`, pull request | performance < 0.90, accessibility < 0.95, best practices < 0.95, or the page passes 300 KB                                                                                                        |
+| `deploy`     | push to `main`, manual       | the tests fail, the build fails, or Pages cannot be published                                                                                                                                     |
 
 No workflow needs a secret or a paid plan. `deploy` publishes to GitHub Pages, which is free for
 public repositories.
@@ -81,8 +82,8 @@ Work through this list in the first hour of a new project. Nothing here is autom
 - [ ] Set the repository description and topics on GitHub.
 - [ ] Turn on Pages: **Settings → Pages → Source: GitHub Actions**.
 - [ ] Protect `main`: **Settings → Branches → Add branch protection rule**, pattern `main`, require a
-      pull request with 0 approvals, require the checks `Test`, `Scan history for secrets` and `HTML`,
-      and turn off force pushes and deletions. Branch protection is not inherited from the template,
+      pull request with 0 approvals, require the checks `Test`, `Scan history for secrets`, `HTML` and
+      `Markdown`, and turn off force pushes and deletions. Branch protection is not inherited from the template,
       so a new project starts unprotected and only this step changes that.
 - [ ] Add the deploy address to this README and to `GUIDE.md`.
 - [ ] Fill in `PRIVACY.md` and `TERMS.md` with the client's real details: what is stored, where, who
@@ -100,7 +101,7 @@ Work through this list in the first hour of a new project. Nothing here is autom
 ## Local setup
 
 The same toolchain on every machine, installed from one script, so a new machine is not a day of
-setup: **https://github.com/matrix135790/matrix-dev-setup**. Run it once, then the commands above work
+setup: **<https://github.com/matrix135790/matrix-dev-setup>**. Run it once, then the commands above work
 as written. Node 22 is what CI uses; the toolchain installs that.
 
 ## Conventions
