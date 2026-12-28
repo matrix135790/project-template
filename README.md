@@ -80,6 +80,10 @@ Work through this list in the first hour of a new project. Nothing here is autom
       `tests/app.spec.js`, and delete the demo counter once the app has a real first screen.
 - [ ] Set the repository description and topics on GitHub.
 - [ ] Turn on Pages: **Settings → Pages → Source: GitHub Actions**.
+- [ ] Protect `main`: **Settings → Branches → Add branch protection rule**, pattern `main`, require a
+      pull request with 0 approvals, require the checks `Test`, `Scan history for secrets` and `HTML`,
+      and turn off force pushes and deletions. Branch protection is not inherited from the template,
+      so a new project starts unprotected and only this step changes that.
 - [ ] Add the deploy address to this README and to `GUIDE.md`.
 - [ ] Fill in `PRIVACY.md` and `TERMS.md` with the client's real details: what is stored, where, who
       to contact, and what the client is responsible for. Do not ship the placeholders.
