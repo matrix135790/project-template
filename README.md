@@ -20,10 +20,11 @@ whole pipeline on the new repository without a single edit.
    npx playwright install chromium
    ```
 
-3. Run it: `npm start` opens the page at http://127.0.0.1:4173, `npm test` runs the checks.
-4. Work through [Make it yours](#make-it-yours) before the first client sees anything.
-5. Turn on the deploy: the `deploy` workflow enables GitHub Pages itself on the first push to `main`.
-   The site lands at `https://<owner>.github.io/<new-project>/`.
+3. Run it: `npm start` opens the page at http://127.0.0.1:4173; `npm test` and `npm run lint` run the
+   checks.
+4. Turn on Pages once: **Settings → Pages → Source: GitHub Actions**. The site then lands at
+   `https://<owner>.github.io/<new-project>/`.
+5. Work through [Make it yours](#make-it-yours) before the first client sees anything.
 
 ## What is in the box
 
@@ -37,6 +38,7 @@ whole pipeline on the new repository without a single edit.
 | `playwright.site.config.js`    | The same tests against the built site in `_site`.                     |
 | `scripts/build.js`             | Minifies the page and renders the docs into `_site`.                  |
 | `scripts/lighthouse-scores.js` | Prints the measured scores into the CI log.                           |
+| `eslint.config.js`             | ESLint: the bug-catching rules, with formatting left to Prettier.     |
 | `scripts/setup-labels.sh`      | Creates the label set in a new project.                               |
 | `.github/workflows/`           | `test`, `secrets`, `lighthouse`, `deploy`.                            |
 | `.github/ISSUE_TEMPLATE/`      | Client request and bug forms.                                         |
@@ -50,16 +52,20 @@ whole pipeline on the new repository without a single edit.
 
 Every workflow runs on the template itself and on every project made from it.
 
-| Workflow     | Runs on                      | Fails when                                                                                 |
-| ------------ | ---------------------------- | ------------------------------------------------------------------------------------------ |
-| `test`       | push to `main`, pull request | a test fails on the sources or on the built site, or the formatting is off                 |
-| `secrets`    | every push and pull request  | gitleaks finds a credential anywhere in the history                                        |
-| `lighthouse` | push to `main`, pull request | performance < 0.90, accessibility < 0.95, best practices < 0.95, or the page passes 300 KB |
-| `deploy`     | push to `main`, manual       | the tests fail, the build fails, or Pages cannot be published                              |
+| Workflow     | Runs on                      | Fails when                                                                                         |
+| ------------ | ---------------------------- | -------------------------------------------------------------------------------------------------- |
+| `test`       | push to `main`, pull request | a test fails on the sources or on the built site, the formatting is off, or ESLint finds a problem |
+| `secrets`    | every push and pull request  | gitleaks finds a credential anywhere in the history                                                |
+| `lighthouse` | push to `main`, pull request | performance < 0.90, accessibility < 0.95, best practices < 0.95, or the page passes 300 KB         |
+| `deploy`     | push to `main`, manual       | the tests fail, the build fails, or Pages cannot be published                                      |
 
 No workflow needs a secret or a paid plan. `deploy` publishes to GitHub Pages, which is free for
-public repositories; `configure-pages` turns Pages on the first time, so nobody has to change a
-setting by hand.
+public repositories.
+
+Pages is a repository setting rather than a file, so it is the one thing switched on once per new
+project: **Settings → Pages → Source: GitHub Actions**. From then on every push to `main` publishes.
+The workflow's own token cannot create the Pages site, so until that switch is on the `deploy` run
+fails with a message that says so, and nothing is published.
 
 The pipeline is the point: a change that breaks a test, leaks a secret or makes the page slower does
 not reach `main`. Keep it that way. If a check is wrong, fix the check in its own pull request and say
@@ -72,6 +78,7 @@ Work through this list in the first hour of a new project. Nothing here is autom
 - [ ] Replace "Project name" in `index.html` (title, description, header, heading) and in
       `tests/app.spec.js`, and delete the demo counter once the app has a real first screen.
 - [ ] Set the repository description and topics on GitHub.
+- [ ] Turn on Pages: **Settings → Pages → Source: GitHub Actions**.
 - [ ] Add the deploy address to this README and to `GUIDE.md`.
 - [ ] Fill in `PRIVACY.md` and `TERMS.md` with the client's real details: what is stored, where, who
       to contact, and what the client is responsible for. Do not ship the placeholders.

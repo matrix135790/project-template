@@ -6,7 +6,8 @@ true, the work is not done, whatever it looks like on screen.
 ## Every change
 
 - [ ] The change is in a pull request, not pushed straight to `main`.
-- [ ] `test` passes: the tests on the sources, the same tests on the built site, and the formatting.
+- [ ] `test` passes: the tests on the sources, the same tests on the built site, the formatting, and
+      ESLint.
 - [ ] `secrets` passes: nothing that looks like a credential is in the history.
 - [ ] `lighthouse` passes on the built site: performance, accessibility, best practices and weight
       inside the thresholds.

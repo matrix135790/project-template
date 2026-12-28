@@ -11,6 +11,7 @@ npm start                   # http://127.0.0.1:4173
 npm test                    # everything, in a real browser, at two phone sizes
 npm run build               # the minified site, in _site
 npm run test:site           # build, then run the same tests against it
+npm run lint                # ESLint: bugs, not formatting
 npm run format              # Prettier writes the files
 ```
 
@@ -20,7 +21,7 @@ npm run format              # Prettier writes the files
 
 1. Make a branch: `git switch -c fix/what-it-does`.
 2. Change the page, and add or change a test that would have caught the problem.
-3. Run `npm test` and `npm run format:check` before pushing.
+3. Run `npm test`, `npm run lint` and `npm run format:check` before pushing.
 4. Open a pull request. Wait for `test`, `secrets` and `lighthouse` to pass, then merge.
 5. Add the line to `CHANGELOG.md` in the same pull request. Every change gets one line.
 
@@ -41,6 +42,9 @@ Merging to `main` deploys. There is no second step and no manual upload.
   from the code, rotate the credential (it is compromised the moment it is pushed), then clean the
   history. Do not add an allowlist entry for a real secret.
 - **The formatting check fails.** Run `npm run format` and commit the result.
+- **Lint fails.** ESLint reports bugs, not style: a name that does not exist, a branch that can never
+  run, a `==` that compares the wrong types, an `eval`. Fix the code. If a rule is genuinely wrong for
+  this project, change `eslint.config.js` in its own pull request and say why in the description.
 - **The deploy fails.** Usually Pages: open Settings → Pages and check the source is GitHub Actions.
   A failed build leaves the last good site live, so nothing is broken for the client.
 

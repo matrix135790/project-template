@@ -18,7 +18,8 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the vers
 - Browser tests at two phone sizes, an accessibility scan with axe-core, and the same tests against
   the built site.
 - Workflows: `test`, `secrets` (gitleaks), `lighthouse` (Lighthouse CI gate), `deploy` (GitHub Pages).
-- Dependabot for npm packages and actions, Prettier, and a gitleaks config.
+- Dependabot for npm packages and actions, Prettier, ESLint with the bug-catching rules, and a
+  gitleaks config.
 - Docs: this changelog, `GUIDE.md`, `DEFINITION-OF-DONE.md`, `RELEASES.md`, `PRIVACY.md`, `TERMS.md`.
 - Issue templates for a client request and a bug, and the label set in `.github/LABELS.md`.
 
@@ -26,3 +27,5 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the vers
 
 - A project made from this template starts its own history here. Replace the `0.1.0` section with the
   project's first real entry.
+- Pages is a repository setting: turn it on once per project (Settings → Pages → Source: GitHub
+  Actions). The workflow token cannot create the Pages site, so the first deploy fails until it is on.
