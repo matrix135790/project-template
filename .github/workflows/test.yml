@@ -33,6 +33,8 @@ jobs:
         run: npx playwright test -c playwright.site.config.js
       - name: Check the formatting
         run: npm run format:check
+      - name: Lint
+        run: npm run lint
       - name: Keep the test report
         if: failure()
         uses: actions/upload-artifact@v7
