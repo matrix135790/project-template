@@ -22,7 +22,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pages: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -38,11 +37,10 @@ jobs:
         run: npm run build
       - name: Run the same tests against the built site
         run: npx playwright test -c playwright.site.config.js
-      # Turns Pages on for a repository that has never published, so a new project deploys on its
-      # first push without anyone changing a setting.
-      - uses: actions/configure-pages@v6
-        with:
-          enablement: true
+      # Pages is a repository setting, not a file: Settings → Pages → Source: GitHub Actions, once
+      # per new project. The workflow's own token cannot create the Pages site, so this job fails
+      # with a message that says exactly that until the switch is on, and the last good deployment
+      # stays live.
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
