@@ -18,8 +18,8 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the vers
 - Browser tests at two phone sizes, an accessibility scan with axe-core, and the same tests against
   the built site.
 - Workflows: `test`, `secrets` (gitleaks), `lighthouse` (Lighthouse CI gate), `deploy` (GitHub Pages).
-- Dependabot for npm packages and actions, Prettier, ESLint with the bug-catching rules, and a
-  gitleaks config.
+- Dependabot for npm packages and actions, Prettier, ESLint with the bug-catching rules,
+  html-validate for the page's structure and accessibility, and a gitleaks config.
 - Docs: this changelog, `GUIDE.md`, `DEFINITION-OF-DONE.md`, `RELEASES.md`, `PRIVACY.md`, `TERMS.md`.
 - Issue templates for a client request and a bug, and the label set in `.github/LABELS.md`.
 
