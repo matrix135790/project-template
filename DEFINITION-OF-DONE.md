@@ -7,7 +7,7 @@ true, the work is not done, whatever it looks like on screen.
 
 - [ ] The change is in a pull request, not pushed straight to `main`.
 - [ ] `test` passes: the tests on the sources, the same tests on the built site, the formatting,
-      ESLint, and html-validate on the page's structure and accessibility.
+      ESLint, html-validate on the page's structure and accessibility, and markdownlint on the docs.
 - [ ] `secrets` passes: nothing that looks like a credential is in the history.
 - [ ] `lighthouse` passes on the built site: performance, accessibility, best practices and weight
       inside the thresholds.

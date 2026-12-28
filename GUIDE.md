@@ -4,7 +4,7 @@ How to work in a project made from this template. Short on purpose: the checks d
 
 ## Run it
 
-```
+```sh
 npm ci                      # once, and after any dependency change
 npx playwright install chromium   # once, the browser the tests drive
 npm start                   # http://127.0.0.1:4173
@@ -13,6 +13,7 @@ npm run build               # the minified site, in _site
 npm run test:site           # build, then run the same tests against it
 npm run lint                # ESLint: bugs, not formatting
 npm run html-validate       # html-validate: structure and accessibility
+npm run markdownlint        # markdownlint: the docs
 npm run format              # Prettier writes the files
 ```
 
@@ -22,7 +23,8 @@ npm run format              # Prettier writes the files
 
 1. Make a branch: `git switch -c fix/what-it-does`.
 2. Change the page, and add or change a test that would have caught the problem.
-3. Run `npm test`, `npm run lint`, `npm run html-validate` and `npm run format:check` before pushing.
+3. Run `npm test`, `npm run lint`, `npm run html-validate`, `npm run markdownlint` and
+   `npm run format:check` before pushing.
 4. Open a pull request. Wait for `test`, `secrets` and `lighthouse` to pass, then merge.
 5. Add the line to `CHANGELOG.md` in the same pull request. Every change gets one line.
 
@@ -52,6 +54,11 @@ Merging to `main` deploys. There is no second step and no manual upload.
   formatting preference are already off, so a finding here is a real fault, not a style the page
   could keep. If a rule is genuinely wrong for this project, change `html-validate.config.js` in its
   own pull request and say why.
+- **The docs check fails.** markdownlint reports a heading that skips a level, a list or a fence
+  that is malformed, a table with the wrong number of columns, a link with no target. Fix the file.
+  Line length is off on purpose (the docs are prose), and a repeated heading is allowed under
+  different versions; if a rule is genuinely wrong for this project, change `.markdownlint.jsonc` in
+  its own pull request and say why.
 - **The deploy fails.** Usually Pages: open Settings → Pages and check the source is GitHub Actions.
   A failed build leaves the last good site live, so nothing is broken for the client.
 

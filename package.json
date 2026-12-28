@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "html-validate": "html-validate '**/*.html'",
+    "markdownlint": "markdownlint '**/*.md' --dot --ignore node_modules --ignore .git --ignore _site --ignore lighthouse-reports --ignore .lighthouseci --ignore test-results --ignore playwright-report",
     "secrets": "gitleaks detect --source . --config .gitleaks.toml --redact --verbose",
     "lighthouse": "lighthouse http://127.0.0.1:4173/ --form-factor=mobile --screenEmulation.mobile --only-categories=performance,accessibility,best-practices --chrome-flags=\"--headless=new --no-sandbox --disable-dev-shm-usage\" --output=json --output=html --output-path=./lighthouse-report --quiet",
     "lighthouse:ci": "lhci autorun; status=$?; node scripts/lighthouse-scores.js; exit $status",
@@ -30,6 +31,7 @@
     "html-minifier-terser": "7.2.0",
     "html-validate": "11.30.0",
     "lighthouse": "13.9.1",
+    "markdownlint-cli": "0.50.1",
     "marked": "18.4.4",
     "prettier": "3.10.3"
   }
