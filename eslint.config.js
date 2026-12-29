@@ -6,6 +6,7 @@
 // its own globals, so `document` is a name in one and a mistake in the other.
 const js = require('@eslint/js');
 const globals = require('globals');
+const html = require('eslint-plugin-html');
 
 // On top of the recommended set, the rules kept on deliberately: each one has caught a real bug in a
 // real project. Formatting rules are absent on purpose.
@@ -43,6 +44,17 @@ module.exports = [
       ecmaVersion: 'latest',
       sourceType: 'commonjs',
       globals: { ...globals.node },
+    },
+    rules: bugRules,
+  },
+  {
+    // The inline browser script in the page.
+    files: ['**/*.html'],
+    plugins: { html },
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'script',
+      globals: { ...globals.browser },
     },
     rules: bugRules,
   },
