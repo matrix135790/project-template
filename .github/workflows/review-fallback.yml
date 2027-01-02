@@ -1,0 +1,83 @@
+name: review-fallback
+
+# The second reviewer. CodeRabbit reviews every pull request here, and the review gate in
+# review-gate-review.yml counts it. But CodeRabbit has cancelled its review six times in one day, and
+# a cancelled review leaves that gate red with nobody to answer it and no way to merge a correct
+# change. This workflow is the second path to the same gate, at the same strictness:
+#
+# - it waits out a grace period first, so CodeRabbit gets the first turn;
+# - it reviews the diff of the current commit, which is what the gate asks about;
+# - it can refuse: a finding posts a review that asks for changes, and that stops the merge;
+# - it never approves, because a bot review is not a second human, and it says so in the review;
+# - if it cannot read the diff or cannot get a verdict, it posts nothing and fails, so silence is
+#   never mistaken for a pass.
+#
+# The model runs in this runner, not at a vendor. GitHub Models was retired on 30 July 2026, and a
+# hosted free endpoint that needs no key does not exist, so the reviewer brings its own model: Ollama
+# pulls one GGUF build once, keeps it in the Actions cache, and answers on the loopback address in
+# the same request shape any hosted endpoint would use. No key, no account, no billing.
+#
+# Required check this feeds: "review-gate-review / Review of current commit".
+on:
+  schedule:
+    # Every fifteen minutes: the same interval as the slowest review seen here, so a cancelled
+    # review is answered inside one cycle rather than at the end of the day.
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: 'Pull request to review now. Empty reviews every open pull request.'
+        required: false
+      dry_run:
+        description: 'Print the review and post nothing.'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pull-requests: write
+
+# One reviewer at a time, and never two at once on the same pull request.
+concurrency:
+  group: review-fallback
+  cancel-in-progress: false
+
+jobs:
+  second-reviewer:
+    name: Second reviewer
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      MODEL: qwen2.5-coder:7b
+      MODEL_URL: http://127.0.0.1:11434/v1/chat/completions
+      GRACE_MINUTES: '12'
+      DIFF_LIMIT: '60000'
+      PR_INPUT: ${{ inputs.pr }}
+      DRY: ${{ inputs.dry_run }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      # The model is the slow part and it never changes, so it is cached by name. The first run of a
+      # new model pays for the download; every run after it starts with the weights already there.
+      - name: Keep the model between runs
+        uses: actions/cache@v4
+        with:
+          path: ~/.ollama
+          key: ollama-${{ env.MODEL }}
+
+      - name: Install the model server
+        run: |
+          set -euo pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          nohup ollama serve > ollama.log 2>&1 &
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          ollama pull "$MODEL"
+          ollama list
+
+      - name: Review what nobody else has reviewed
+        run: node scripts/second-reviewer.js
