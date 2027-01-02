@@ -26,7 +26,11 @@ const REPO = process.env.GITHUB_REPOSITORY;
 const TOKEN = process.env.GH_TOKEN;
 const GRACE = Number(process.env.GRACE_MINUTES || 12);
 const LIMIT = Number(process.env.DIFF_LIMIT || 60000);
-const MODEL = process.env.MODEL || 'openai/gpt-4o-mini';
+const MODEL = process.env.MODEL || 'qwen2.5-coder:7b';
+// GitHub Models was retired on 30 July 2026, so there is no hosted free endpoint to call. The model
+// runs in the runner instead, through a server on the loopback address that speaks the same shape.
+const MODEL_URL = process.env.MODEL_URL || 'http://127.0.0.1:11434/v1/chat/completions';
+const MODEL_TOKEN = process.env.MODEL_TOKEN || '';
 const PR_INPUT = (process.env.PR_INPUT || '').trim();
 const DRY = String(process.env.DRY || '') === 'true';
 const MARK = '<!-- review-fallback -->';
@@ -116,9 +120,11 @@ async function askModel({ title, body, files, diff }) {
     diff,
   ].join('\n');
 
-  const response = await fetch('https://models.github.ai/inference/chat/completions', {
+  const headers = { 'Content-Type': 'application/json' };
+  if (MODEL_TOKEN) headers.Authorization = `Bearer ${MODEL_TOKEN}`;
+  const response = await fetch(MODEL_URL, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({
       model: MODEL,
       temperature: 0.2,
