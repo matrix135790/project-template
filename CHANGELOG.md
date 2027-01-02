@@ -8,6 +8,9 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the vers
 
 ### Added
 
+- `ENGINEERING-STANDARDS.md` and `ENGINEERING-STANDARDS.ar.md`: sixty engineering rules taken
+  from the fifteen classic programming books, with the twelve review questions and a map from a
+  problem to the book that answers it. `AGENTS.md` sends every agent to them before it touches code.
 - `AGENTS.md` with the project rules for agents.
 - The template itself: one page, one test, and the pipeline that checks both.
 - markdownlint with a config for these docs, run as the `Markdown` check on every pull request.
