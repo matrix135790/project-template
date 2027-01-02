@@ -117,5 +117,7 @@ as written. Node 22 is what CI uses; the toolchain installs that.
 - [GUIDE.md](GUIDE.md): run the project, change it, and what to do when a check fails.
 - [DEFINITION-OF-DONE.md](DEFINITION-OF-DONE.md): what must be true before anything ships.
 - [RELEASES.md](RELEASES.md): how a version is tagged and released.
+- [ENGINEERING-STANDARDS.md](ENGINEERING-STANDARDS.md): the engineering rules, from fifteen classic
+  books. The Arabic copy is [ENGINEERING-STANDARDS.ar.md](ENGINEERING-STANDARDS.ar.md).
 - [CHANGELOG.md](CHANGELOG.md): what changed, and when.
 - [PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md): the client-facing pages, to be filled in.
