@@ -1,0 +1,143 @@
+name: health-check
+
+# After a release, look at the live site, and put the previous version back when the site is down.
+#
+# What counts as down, and what does not, in one place so nobody has to guess:
+#
+#   DOWN  - an HTTP status of 400 or worse, or no answer at all within 10 seconds,
+#           on three checks in a row, 30 seconds apart.
+#   SLOW  - an answer of 200 that takes longer than 2 seconds. Slow is recorded and left to the
+#           Lighthouse check. It does not roll anything back: a slow site still works, and a
+#           rollback on slowness would throw away a good release over a cold cache.
+#   ONE   - a single failed check rolls nothing back. Networks blink; three in a row do not.
+#
+# Which version it goes back to: the newest tag that is an ancestor of the commit that was actually
+# published, and is not that commit. The published commit is read from the repository variable
+# LAST_DEPLOY_SHA, which the deploy workflow writes after it publishes. Without that variable this
+# job refuses to guess and stops, because guessing wrong republishes the version that just failed,
+# or skips the last good release. CodeRabbit caught both of those in the first version of this file.
+#
+# The deliberate break is an input: simulate_down=true makes every check report no answer, which is
+# a down site as far as this file is concerned, and the whole chain runs.
+on:
+  workflow_run:
+    workflows: ['deploy']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'Site to check (defaults to production)'
+        required: false
+        type: string
+      simulate_down:
+        description: 'Deliberate break: report the site as down'
+        required: false
+        default: 'false'
+        type: choice
+        options: ['false', 'true']
+
+permissions:
+  contents: read
+  actions: write
+  issues: write
+
+jobs:
+  health:
+    name: Health after release
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Which version is live, and which one we go back to
+        id: versions
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git fetch --tags --force
+          published="$(gh variable get LAST_DEPLOY_SHA --repo "$GITHUB_REPOSITORY" 2>/dev/null || true)"
+          if [ -z "$published" ]; then
+            echo "::error::No published commit is recorded, so this job cannot tell which version is live. Start a rollback by hand and name the tag."
+            exit 1
+          fi
+          echo "Published commit: $published"
+          target=""
+          for tag in $(git tag --sort=-v:refname); do
+            tag_commit="$(git rev-list -n1 "$tag")"
+            if [ "$tag_commit" = "$published" ]; then
+              echo "Skipping $tag: it is the commit that is already live."
+              continue
+            fi
+            if git merge-base --is-ancestor "$tag_commit" "$published"; then
+              target="$tag"
+              break
+            fi
+          done
+          if [ -z "$target" ]; then
+            echo "::error::No tag is older than the published commit, so there is nothing to go back to. A person has to decide what to publish."
+            exit 1
+          fi
+          echo "Rollback target: $target"
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+
+      - name: Is the site genuinely down
+        id: check
+        env:
+          URL: ${{ inputs.url || 'https://matrix135790.github.io/project-template/' }}
+          SIMULATE_DOWN: ${{ inputs.simulate_down || 'false' }}
+        run: |
+          set -uo pipefail
+          down=0
+          for i in 1 2 3; do
+            if [ "$SIMULATE_DOWN" = "true" ]; then
+              code=000
+              t=0
+            else
+              out="$(curl -sS -o /dev/null -w '%{http_code} %{time_total}' --max-time 10 "$URL" 2>/dev/null || true)"
+              code="${out%% *}"
+              t="${out##* }"
+            fi
+            echo "check $i: status=${code:-000} time=${t:-0}s"
+            if [ "${code:-000}" = "000" ] || { [ "${code:-000}" -ge 400 ] 2>/dev/null; }; then
+              down=$((down + 1))
+            else
+              down=0
+              if awk "BEGIN{exit !(${t:-0} > 2)}"; then
+                echo "The site answered in ${t}s. That is slow, not down: recorded here, left to Lighthouse, nothing rolled back."
+              fi
+            fi
+            if [ "$i" -lt 3 ]; then sleep 30; fi
+          done
+          if [ "$down" -ge 3 ]; then
+            echo "down=true" >> "$GITHUB_OUTPUT"
+            echo "Three checks in a row saw no working site. This is a rollback condition."
+          else
+            echo "down=false" >> "$GITHUB_OUTPUT"
+            echo "The site answered. No rollback."
+          fi
+
+      - name: Put the previous version back
+        if: steps.check.outputs.down == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET: ${{ steps.versions.outputs.target }}
+          URL: ${{ inputs.url || 'https://matrix135790.github.io/project-template/' }}
+        run: |
+          set -euo pipefail
+          echo "The site at $URL is down. Rolling back to $TARGET through rollback.yml, which publishes the same way deploy does."
+          gh workflow run rollback.yml --repo "$GITHUB_REPOSITORY" -f ref="$TARGET" -f confirm=ROLLBACK
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "Rolled back to $TARGET: the site was down after a release" \
+            --body "The health check after the release saw no working site at $URL three times in a row, 30 seconds apart. The rollback workflow was started for $TARGET. Read the health-check run for the status codes, and the rollback run for the publish." ||
+            true
+
+      - name: Say what happened
+        run: |
+          if [ "${{ steps.check.outputs.down }}" = "true" ]; then
+            echo "::warning::The site was down; a rollback to ${{ steps.versions.outputs.target }} was started."
+          else
+            echo "The site answered. Nothing was rolled back."
+          fi
