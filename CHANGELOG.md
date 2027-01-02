@@ -8,6 +8,21 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the vers
 
 ### Added
 
+- `ENGINEERING-STANDARDS-ADVANCED.md` and its Arabic copy: the 110 ideas that `COVERAGE.md` listed as
+  uncovered, now 108 rules from ES-114 to ES-221, each with a weight, a source and a check or human
+  review. Two ideas from the compilers book are kept as reference instead of rules, and the file says
+  which and why.
+- `ENGINEERING-STANDARDS-REFERENCE.md` and its Arabic copy: what the thirty-two sources teach that this
+  product cannot use (other languages, compilers, operating-system and database-engine internals,
+  algorithm proofs, exercises and samples), kept so nothing is lost and labelled as reference, not rules.
+- `LESSONS.md` and its Arabic copy: the mistakes made on this project, why each happened, and the rule
+  added so it does not repeat. `AGENTS.md` now says to read it alongside the standards.
+- The review gate, as two workflows: `review-gate` (a test, or a "No test:" reason) and
+  `review-gate-review` (a review of the current commit by someone other than the author). Both are
+  required on `main`.
+- `COVERAGE.md` rewritten to count the new rules per source, name the two ideas kept as reference, and
+  say what is still uncovered.
+
 - Thirteen more sources in the engineering standards, ES-77 to ES-113, and `COVERAGE.md`: the rules
   each source produced and the significant ideas no rule covers yet. With the four in the line below,
   seventeen sources were added today.
