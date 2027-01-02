@@ -1,0 +1,64 @@
+name: review-gate
+
+# The two approvals a change needs before it can merge, as a check rather than a habit.
+#
+# 1. A test comes with the change, or the pull request says in one line why it cannot. The line is
+#    "No test:" followed by the reason, at the start of a line in the description.
+# 2. An approving review exists that is not the author's. CodeRabbit counts: it is a reviewer that is
+#    not the author, and this file says plainly that the second approval is a bot review, not a
+#    second human.
+#
+# The gate re-runs when the description changes, so adding the "No test:" line or a review takes
+# effect without pushing again.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  gate:
+    name: Review gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: A test, or a reason
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          files="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')"
+          if printf '%s\n' "$files" | grep -qE '^tests/'; then
+            echo "A test file changed with this pull request."
+            exit 0
+          fi
+          if printf '%s\n' "$BODY" | grep -qiE '^no test:'; then
+            echo "No test file, and the description says why:"
+            printf '%s\n' "$BODY" | grep -iE '^no test:'
+            exit 0
+          fi
+          echo "::error::This pull request changes no file under tests/. Add a test, or put a line starting with 'No test:' and the reason in the description."
+          exit 1
+
+      - name: An approval that is not the author's
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          set -euo pipefail
+          approved="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" --paginate \
+            --jq '.[] | select(.state=="APPROVED") | .user.login' | sort -u || true)"
+          for who in $approved; do
+            if [ "$who" != "$AUTHOR" ]; then
+              echo "Approved by $who, who is not the author ($AUTHOR)."
+              exit 0
+            fi
+          done
+          echo "::error::No approving review from anyone other than the author. Ask a reviewer, or CodeRabbit, to approve."
+          exit 1
