@@ -48,15 +48,17 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    outputs:
-      sha: ${{ steps.published.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
       - name: Record the commit being published
-        id: published
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        run: git rev-parse HEAD > published-sha.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: published
+          path: published-sha.txt
+          retention-days: 7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -81,18 +83,9 @@ jobs:
     permissions:
       pages: write
       id-token: write
-      actions: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
-      # The health check needs to know which commit is live, so it can go back to the newest tag
-      # older than that commit. Guessing from the tag list skips the last good release when an
-      # untagged commit is published, and can republish the version that just failed.
-      - name: Record what production now runs
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SHA: ${{ needs.build.outputs.sha }}
-        run: gh variable set LAST_DEPLOY_SHA --repo "$GITHUB_REPOSITORY" --body "$SHA"
