@@ -46,6 +46,9 @@ jobs:
     name: Health after release
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    outputs:
+      down: ${{ steps.check.outputs.down }}
+      target: ${{ steps.versions.outputs.target }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -128,7 +131,7 @@ jobs:
             echo "The site answered. No rollback."
           fi
 
-      - name: Put the previous version back
+      - name: Say what is about to happen, where someone will see it
         if: steps.check.outputs.down == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -136,8 +139,7 @@ jobs:
           URL: ${{ inputs.url || 'https://matrix135790.github.io/project-template/' }}
         run: |
           set -euo pipefail
-          echo "The site at $URL is down. Rolling back to $TARGET through rollback.yml, which publishes the same way deploy does."
-          gh workflow run rollback.yml --repo "$GITHUB_REPOSITORY" -f ref="$TARGET" -f confirm=ROLLBACK
+          echo "The site at $URL is down. The rollback job below publishes $TARGET through the same path as a release."
           gh issue create --repo "$GITHUB_REPOSITORY" \
             --title "Rolled back to $TARGET: the site was down after a release" \
             --body "The health check after the release saw no working site at $URL three times in a row, 30 seconds apart. The rollback workflow was started for $TARGET. Read the health-check run for the status codes, and the rollback run for the publish." ||
@@ -150,3 +152,14 @@ jobs:
           else
             echo "The site answered. Nothing was rolled back."
           fi
+
+  # The rollback itself, called rather than dispatched: a workflow cannot start another workflow
+  # with the token GitHub gives it, and this keeps the typed word in the chain.
+  rollback:
+    name: Roll back to the last good release
+    needs: health
+    if: needs.health.outputs.down == 'true'
+    uses: ./.github/workflows/rollback.yml
+    with:
+      ref: ${{ needs.health.outputs.target }}
+      confirm: ROLLBACK
