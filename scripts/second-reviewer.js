@@ -68,12 +68,19 @@ function pullRequests() {
 
 // A review from anyone who is not the author counts, whatever its state: a reviewer who asked for
 // changes has looked at the code and the answer belongs to the author, not to a second bot.
-function reviewedAlready(pr, head, author) {
-  const reviews = getJson(`repos/${REPO}/pulls/${pr}/reviews?per_page=100`, [
+// gh --slurp wraps every page in an outer array, so a single page arrives as [[review, ...]]. Reading
+// that without flattening is how the reviewer once saw no reviews at all and never took back its own
+// change request.
+function reviews(pr) {
+  const pages = getJson(`repos/${REPO}/pulls/${pr}/reviews?per_page=100`, [
     '--paginate',
     '--slurp',
   ]);
-  return reviews.some((r) => r.user && r.user.login !== author && r.commit_id === head);
+  return pages.flat();
+}
+
+function reviewedAlready(pr, head, author) {
+  return reviews(pr).some((r) => r.user && r.user.login !== author && r.commit_id === head);
 }
 
 function parseVerdict(text) {
@@ -188,11 +195,7 @@ function reviewBody({ head, summary, findings, files, diff, truncated, modelRead
 // for ever, so this withdraws the change request this reviewer made earlier on the same pull request.
 // It never approves: withdrawing an objection is not the same as approving.
 function withdrawOwnChangeRequests(pr) {
-  const earlier = getJson(`repos/${REPO}/pulls/${pr}/reviews?per_page=100`, [
-    '--paginate',
-    '--slurp',
-  ]);
-  for (const review of earlier) {
+  for (const review of reviews(pr)) {
     if (review.state !== 'CHANGES_REQUESTED') continue;
     if (!review.user || review.user.login !== 'github-actions[bot]') continue;
     gh(
@@ -210,6 +213,29 @@ function withdrawOwnChangeRequests(pr) {
   }
 }
 
+// The reviewer reports the required check itself. A review posted with the run's own token does not
+// start the gate workflow, so this is the only way the check learns about it. The verdict decides the
+// conclusion, so the review and the check cannot disagree.
+function reportCheck(head, conclusion, summary) {
+  gh(
+    ['api', '-X', 'POST', `repos/${REPO}/check-runs`, '--input', '-'],
+    JSON.stringify({
+      name: REQUIRED_CHECK,
+      head_sha: head,
+      status: 'completed',
+      conclusion,
+      output: {
+        title:
+          conclusion === 'failure'
+            ? 'The second reviewer asked for changes'
+            : 'The second reviewer read this commit',
+        summary: String(summary).slice(0, 60000),
+      },
+    })
+  );
+  say(`reported the required check "${REQUIRED_CHECK}" on ${head.slice(0, 7)} as ${conclusion}.`);
+}
+
 async function review(pr) {
   const pull = getJson(`repos/${REPO}/pulls/${pr}`);
   const head = pull.head.sha;
@@ -225,6 +251,18 @@ async function review(pr) {
     // request is still standing on the pull request, though, and it would block a fixed change for
     // ever. Taking it back is not a review of the new commit and does not claim to be one.
     withdrawOwnChangeRequests(pr);
+    // The required check has to say what the gate would say about the reviews that are already
+    // there. Left alone, a failing check this reviewer wrote on an older commit would keep blocking
+    // a pull request that a later, cleaner review had already settled.
+    const standing = reviews(pr).filter((r) => r.user && r.user.login !== author);
+    const blocked = standing.some((r) => r.state === 'CHANGES_REQUESTED');
+    reportCheck(
+      head,
+      blocked ? 'failure' : 'success',
+      blocked
+        ? 'A reviewer has asked for changes on this pull request.'
+        : 'Another reviewer read this commit; the second reviewer did not need to.'
+    );
     return 'skipped';
   }
   if (!PR_INPUT && age < GRACE) {
@@ -314,26 +352,7 @@ async function review(pr) {
   // and a review that asks for changes fails it, so nothing here is weaker than the gate.
   if (verdict === 'clean') withdrawOwnChangeRequests(pr);
 
-  const conclusion = verdict === 'changes' ? 'failure' : 'success';
-  gh(
-    ['api', '-X', 'POST', `repos/${REPO}/check-runs`, '--input', '-'],
-    JSON.stringify({
-      name: REQUIRED_CHECK,
-      head_sha: head,
-      status: 'completed',
-      conclusion,
-      output: {
-        title:
-          verdict === 'changes'
-            ? 'The second reviewer asked for changes'
-            : 'The second reviewer read this commit',
-        summary: body.slice(0, 60000),
-      },
-    })
-  );
-  say(
-    `#${pr}: reported the required check "${REQUIRED_CHECK}" on ${head.slice(0, 7)} as ${conclusion}.`
-  );
+  reportCheck(head, verdict === 'changes' ? 'failure' : 'success', body);
   return 'posted';
 }
 
