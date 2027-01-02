@@ -12,8 +12,10 @@ name: review-fallback
 # - if it cannot read the diff or cannot get a verdict, it posts nothing and fails, so silence is
 #   never mistaken for a pass.
 #
-# The gate itself is unchanged in what it demands: a review by someone who is not the author, of the
-# current commit. What it gains is a line on the pull request naming which reviewer satisfied it.
+# The model runs in this runner, not at a vendor. GitHub Models was retired on 30 July 2026, and a
+# hosted free endpoint that needs no key does not exist, so the reviewer brings its own model: Ollama
+# pulls one GGUF build once, keeps it in the Actions cache, and answers on the loopback address in
+# the same request shape any hosted endpoint would use. No key, no account, no billing.
 #
 # Required check this feeds: "review-gate-review / Review of current commit".
 on:
@@ -34,8 +36,6 @@ on:
 permissions:
   contents: read
   pull-requests: write
-  # GitHub Models reads with the run's own token. No new secret, and no paid key.
-  models: read
 
 # One reviewer at a time, and never two at once on the same pull request.
 concurrency:
@@ -46,10 +46,11 @@ jobs:
   second-reviewer:
     name: Second reviewer
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      MODEL: openai/gpt-4o-mini
+      MODEL: qwen2.5-coder:7b
+      MODEL_URL: http://127.0.0.1:11434/v1/chat/completions
       GRACE_MINUTES: '12'
       DIFF_LIMIT: '60000'
       PR_INPUT: ${{ inputs.pr }}
@@ -57,6 +58,26 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
+
+      # The model is the slow part and it never changes, so it is cached by name. The first run of a
+      # new model pays for the download; every run after it starts with the weights already there.
+      - name: Keep the model between runs
+        uses: actions/cache@v4
+        with:
+          path: ~/.ollama
+          key: ollama-${{ env.MODEL }}
+
+      - name: Install the model server
+        run: |
+          set -euo pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          nohup ollama serve > ollama.log 2>&1 &
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          ollama pull "$MODEL"
+          ollama list
 
       - name: Review what nobody else has reviewed
         run: node scripts/second-reviewer.js
