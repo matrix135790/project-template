@@ -24,9 +24,7 @@ test('the risky code is covered by the tests that ran', async ({ page, browserNa
   test.skip(browserName !== 'chromium', 'Chrome coverage is a Chromium protocol feature.');
 
   const riskyFilesExist = fs.existsSync(path.join(process.cwd(), 'src'))
-    ? fs
-        .readdirSync(path.join(process.cwd(), 'src'))
-        .some((f) => /^(money|shift|data)/.test(f))
+    ? fs.readdirSync(path.join(process.cwd(), 'src')).some((f) => /^(money|shift|data)/.test(f))
     : false;
 
   const client = await page.context().newCDPSession(page);
@@ -61,7 +59,7 @@ test('the risky code is covered by the tests that ran', async ({ page, browserNa
 
   const percent = total === 0 ? 0 : Math.round((used / total) * 100);
   console.log(
-    `Coverage on ${riskyFilesExist ? 'the risky src modules' : 'the shipped app script'}: ${percent}% of ${total} bytes, minimum ${MIN}%.`,
+    `Coverage on ${riskyFilesExist ? 'the risky src modules' : 'the shipped app script'}: ${percent}% of ${total} bytes, minimum ${MIN}%.`
   );
 
   expect(total, 'Nothing was measured, so the gate cannot pass.').toBeGreaterThan(0);
