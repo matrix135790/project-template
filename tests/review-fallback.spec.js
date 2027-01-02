@@ -38,6 +38,14 @@ test('the fallback reads the diff, can refuse, and never approves', () => {
   expect(script).toContain('repos/${REPO}/check-runs');
   // A clean review withdraws this reviewer's own earlier change request, and still never approves.
   expect(script).toContain('reviews/${review.id}/dismissals');
+  // A TODO only counts as a comment in code: the word in a document is prose, not a leftover.
+  const docs = [
+    '+++ b/ENGINEERING-STANDARDS.md',
+    '+- Proven: a planted TODO got a change request',
+  ].join('\n');
+  expect(addedLines(docs)).toEqual([]);
+  const comment = ['+++ b/app.js', '+// TODO: fix this before merging'].join('\n');
+  expect(addedLines(comment).length).toBe(1);
   // The model runs in the runner, on the loopback address: GitHub Models was retired on 30 July 2026.
   expect(script).toContain('http://127.0.0.1:11434/v1/chat/completions');
   expect(script).not.toContain('models.github.ai');

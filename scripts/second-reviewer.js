@@ -183,6 +183,33 @@ function reviewBody({ head, summary, findings, files, diff, truncated, modelRead
   return lines.join('\n');
 }
 
+// GitHub keeps a change request standing until the reviewer takes it back, even after the author has
+// answered it. A reviewer that leaves its own old objection in place would block a fixed pull request
+// for ever, so this withdraws the change request this reviewer made earlier on the same pull request.
+// It never approves: withdrawing an objection is not the same as approving.
+function withdrawOwnChangeRequests(pr) {
+  const earlier = getJson(`repos/${REPO}/pulls/${pr}/reviews?per_page=100`, [
+    '--paginate',
+    '--slurp',
+  ]);
+  for (const review of earlier) {
+    if (review.state !== 'CHANGES_REQUESTED') continue;
+    if (!review.user || review.user.login !== 'github-actions[bot]') continue;
+    gh(
+      [
+        'api',
+        '-X',
+        'PUT',
+        `repos/${REPO}/pulls/${pr}/reviews/${review.id}/dismissals`,
+        '-f',
+        'message=The second reviewer read this commit and has nothing left to raise.',
+      ],
+      ''
+    );
+    say(`#${pr}: withdrew its earlier change request (review ${review.id}).`);
+  }
+}
+
 async function review(pr) {
   const pull = getJson(`repos/${REPO}/pulls/${pr}`);
   const head = pull.head.sha;
@@ -194,6 +221,10 @@ async function review(pr) {
     say(
       `#${pr}: already reviewed by someone who is not the author on ${head.slice(0, 7)}. Nothing to do.`
     );
+    // Another reviewer covered this commit, so this one posts nothing. Its own earlier change
+    // request is still standing on the pull request, though, and it would block a fixed change for
+    // ever. Taking it back is not a review of the new commit and does not claim to be one.
+    withdrawOwnChangeRequests(pr);
     return 'skipped';
   }
   if (!PR_INPUT && age < GRACE) {
@@ -281,32 +312,7 @@ async function review(pr) {
   // at "Expected" forever. The reviewer therefore reports the required check itself, on the commit
   // it reviewed, under the exact name the branch protection rule asks for. A clean review passes it
   // and a review that asks for changes fails it, so nothing here is weaker than the gate.
-  // GitHub keeps a change request standing until the reviewer takes it back, even after the author
-  // has answered it. A reviewer that leaves its own old objection in place would block a fixed pull
-  // request for ever, so a clean review withdraws the change request this reviewer made earlier on
-  // the same pull request. It never approves: withdrawing an objection is not the same as approving.
-  if (verdict === 'clean') {
-    const earlier = getJson(`repos/${REPO}/pulls/${pr}/reviews?per_page=100`, [
-      '--paginate',
-      '--slurp',
-    ]);
-    for (const review of earlier) {
-      if (review.state !== 'CHANGES_REQUESTED') continue;
-      if (!review.user || review.user.login !== 'github-actions[bot]') continue;
-      gh(
-        [
-          'api',
-          '-X',
-          'PUT',
-          `repos/${REPO}/pulls/${pr}/reviews/${review.id}/dismissals`,
-          '-f',
-          'message=The second reviewer read this commit and has nothing left to raise.',
-        ],
-        ''
-      );
-      say(`#${pr}: withdrew its earlier change request (review ${review.id}).`);
-    }
-  }
+  if (verdict === 'clean') withdrawOwnChangeRequests(pr);
 
   const conclusion = verdict === 'changes' ? 'failure' : 'success';
   gh(

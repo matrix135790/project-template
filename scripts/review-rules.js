@@ -6,7 +6,13 @@
 const RULES = [
   { re: /console\.(log|debug)\(/, what: 'Debug output left in the code.' },
   { re: /\bdebugger\b/, what: 'A debugger statement left in the code.' },
-  { re: /\b(TODO|FIXME)\b/, what: 'A TODO or FIXME was added rather than done.' },
+  // A TODO only counts where it is a comment in code. The word in a document is prose, and a
+  // standards file that describes a planted TODO must not be read as one.
+  {
+    re: /(\/\/|#|\/\*|<!--)\s*(TODO|FIXME)\b/,
+    what: 'A TODO or FIXME comment was added rather than done.',
+    codeOnly: true,
+  },
   { re: /\beval\s*\(/, what: 'eval() runs whatever string it is handed.' },
   {
     re: /dangerouslySetInnerHTML|\.innerHTML\s*=/,
@@ -32,9 +38,12 @@ function addedLines(diff) {
       continue;
     }
     if (!line.startsWith('+') || line.startsWith('+++')) continue;
+    const isDoc = /\.(md|markdown|txt|rst)$/i.test(file);
+    const body = line.slice(1);
     for (const rule of RULES) {
-      if (rule.re.test(line)) {
-        found.push({ file, line: line.slice(1).trim().slice(0, 120), what: rule.what });
+      if (rule.codeOnly && isDoc) continue;
+      if (rule.re.test(body)) {
+        found.push({ file, line: body.trim().slice(0, 120), what: rule.what });
       }
     }
   }
