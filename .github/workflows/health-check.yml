@@ -38,7 +38,7 @@ on:
 
 permissions:
   contents: read
-  actions: write
+  actions: read
   issues: write
 
 jobs:
@@ -55,12 +55,21 @@ jobs:
         id: versions
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
           set -euo pipefail
           git fetch --tags --force
-          published="$(gh variable get LAST_DEPLOY_SHA --repo "$GITHUB_REPOSITORY" 2>/dev/null || true)"
+          # The deploy run uploads the commit it published as an artifact. A repository variable
+          # would be simpler, but the workflow token cannot write one: that attempt failed with
+          # HTTP 403, Resource not accessible by integration, on the first real deploy.
+          run_id="${RUN_ID:-}"
+          if [ -z "$run_id" ]; then
+            run_id="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow=deploy.yml --status=success --limit=1 --json databaseId --jq '.[0].databaseId')"
+          fi
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" -n published -D ./published
+          published="$(tr -d '[:space:]' < published/published-sha.txt)"
           if [ -z "$published" ]; then
-            echo "::error::No published commit is recorded, so this job cannot tell which version is live. Start a rollback by hand and name the tag."
+            echo "::error::The deploy run did not record what it published, so this job cannot tell which version is live. Start a rollback by hand and name the tag."
             exit 1
           fi
           echo "Published commit: $published"
