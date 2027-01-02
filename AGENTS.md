@@ -5,8 +5,13 @@
 ## قبل أن تبدأ
 
 - اقرأ `DEFINITION-OF-DONE.md` و`GUIDE.md` و`ENGINEERING-STANDARDS.ar.md` قبل أي عمل، وامشِ عليها.
-- `ENGINEERING-STANDARDS.ar.md` هي قواعد الهندسة المستخلصة من خمسة عشر كتاب برمجة، والنسخة الإنجليزية
+- `ENGINEERING-STANDARDS.ar.md` هي القواعد التشغيلية المستخلصة من المصادر، والنسخة الإنجليزية
   `ENGINEERING-STANDARDS.md`. كل قاعدة ليها رقم من ES-01 لـ ES-113.
+- `ENGINEERING-STANDARDS-ADVANCED.ar.md` (و`ENGINEERING-STANDARDS-ADVANCED.md`) بيكمّل الترقيم من ES-114
+  بالقواعد الأعمق. `ENGINEERING-STANDARDS-REFERENCE.ar.md` (و`ENGINEERING-STANDARDS-REFERENCE.md`)
+  مرجع مش قواعد: اللي المصادر بتعلّمه والمنتج ده مايقدرش يستخدمه.
+- `LESSONS.ar.md` (و`LESSONS.md`) بيتقري مع القواعد: الأخطاء اللي حصلت في المشروع ده، والقاعدة اللي كل
+  غلطة ضافتها. اقراه قبل ما تبدأ، علشان ما تعيدش غلطة اتعملت.
 - إن لم تفهم طلبًا، اسأل سؤالًا واحدًا محددًا بدلًا من التخمين.
 
 ## أثناء العمل

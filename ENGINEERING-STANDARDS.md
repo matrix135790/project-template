@@ -557,6 +557,19 @@ attacking the app rather than about a checklist. With them the list closes at th
 - **ES-113 · Must · Break into the app on purpose before a client does: the login, the upload, the form
   that writes, and the address bar.** _The Web Application Hacker's Handbook._ Check: human review.
 
+## Where the rest of the rules are
+
+This file holds the operative rules, ES-01 to ES-113, and it stays the one a change is judged against.
+
+- [ENGINEERING-STANDARDS-ADVANCED.md](ENGINEERING-STANDARDS-ADVANCED.md) continues the numbering from
+  ES-114 with the deeper rules: narrower, slower or rarer ideas from the same thirty-two sources.
+- [ENGINEERING-STANDARDS-REFERENCE.md](ENGINEERING-STANDARDS-REFERENCE.md) is not rules at all: it
+  summarises the material from those sources that this product cannot use (other languages,
+  compilers, operating-system and database-engine internals, algorithm proofs, exercises), so the
+  ideas are kept instead of dropped.
+- [LESSONS.md](LESSONS.md) is read alongside this file: the mistakes already made here, and the rule
+  each one added.
+
 The Arabic copy of this file is [ENGINEERING-STANDARDS.ar.md](ENGINEERING-STANDARDS.ar.md). The two
 say the same thing and change together: a rule added to one is added to the other in the same pull
 request.
