@@ -24,6 +24,10 @@ module.exports = defineConfig({
   projects: [
     { name: 'pixel-7', use: phone('Pixel 7') },
     { name: 'iphone-13', use: phone('iPhone 13') },
+    { name: 'pixel-5', use: phone('Pixel 5') },
+    { name: 'iphone-se', use: phone('iPhone SE') },
+    { name: 'galaxy-s9-plus', use: phone('Galaxy S9+') },
+    { name: 'galaxy-s5', use: phone('Galaxy S5') },
   ],
   webServer: {
     command: 'node serve.js',
