@@ -1,15 +1,14 @@
 name: review-gate
 
-# The two things a change needs before it can merge, as two checks rather than one habit.
+# The two things a change needs before it can merge, as one check.
 #
-# They are two checks and not one because of a trap CodeRabbit found: a pull request opens with no
-# review, so a combined check would fail at open, and the later review run does not rewrite that
-# failure. Two names, each judged on the event that can actually answer it:
+# One check and not two, because GitHub treats a *skipped* job as a pass: a required check whose job
+# does not run cannot block anything. CodeRabbit caught that on an earlier version of this file, and
+# it was right.
 #
-# - "a test or a reason" runs on the pull request events, and judges the test rule alone.
-# - "a reviewer who is not the author" runs on review events, so the run that counts is the one that
-#   saw the review. A new commit brings no review event, so the check is expected again until someone
-#   looks at the new code, which is the behaviour we want.
+# So one job runs on both events and always judges both rules:
+# - on the pull request events it is expected to fail while nobody has reviewed, and
+# - the review event starts a new run on the same commit, and the newer run is the one that counts.
 #
 # 1. A test comes with the change, or the description says in one line why it cannot: "No test:"
 #    followed by the reason, at the start of a line.
@@ -27,9 +26,8 @@ permissions:
   pull-requests: read
 
 jobs:
-  test:
-    name: 'Review gate: a test or a reason'
-    if: github.event_name == 'pull_request'
+  gate:
+    name: Review gate
     runs-on: ubuntu-latest
     steps:
       - name: A test, or a reason
@@ -52,11 +50,6 @@ jobs:
           echo "::error::This pull request changes no file under tests/. Add a test, or put a line starting with 'No test:' and the reason in the description."
           exit 1
 
-  reviewer:
-    name: 'Review gate: a reviewer who is not the author'
-    if: github.event_name == 'pull_request_review'
-    runs-on: ubuntu-latest
-    steps:
       - name: A review that is not the author's
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
