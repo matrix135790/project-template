@@ -149,13 +149,7 @@ jobs:
             echo "errors=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          count="$(curl -sS -H "Authorization: Bearer $SENTRY_TOKEN" \
-            "https://sentry.io/api/0/projects/$SENTRY_ORG/$SENTRY_PROJECT/issues/?query=is:unresolved&statsPeriod=1h" \
-            | python3 -c 'import json,sys
-try:
-    print(len(json.load(sys.stdin)))
-except Exception:
-    print(-1)')"
+          count="$(curl -sS -H "Authorization: Bearer $SENTRY_TOKEN" "https://sentry.io/api/0/projects/$SENTRY_ORG/$SENTRY_PROJECT/issues/?query=is:unresolved&statsPeriod=1h" | jq "if type == \"array\" then length else -1 end" 2>/dev/null || echo -1)"
           echo "Unresolved issues seen in the last hour: $count (limit $ERROR_LIMIT)"
           if [ "$count" -lt 0 ]; then
             echo "::warning::The error count could not be read from Sentry, so nothing was rolled back for errors."
