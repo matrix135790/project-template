@@ -1,3 +1,5 @@
+<!-- markdownlint-disable MD041 -->
+
 ## What this changes
 
 One or two sentences: what the change does, and why it is needed.
