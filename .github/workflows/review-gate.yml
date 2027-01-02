@@ -1,0 +1,47 @@
+name: review-gate
+
+# Rule 1 of 2 that a change needs before it can merge: a test comes with it, or the description says
+# in one line why it cannot ("No test:" followed by the reason, at the start of a line).
+#
+# This file holds only that rule, and only the pull request events that can change its answer. The
+# review rule lives in review-gate-review.yml, on the review events, under its own check name.
+#
+# Two files and not one job with two rules, because of two things GitHub does:
+# - a skipped job counts as a pass, so a required check whose job does not run blocks nothing;
+# - a failed run is not updated by a later run of the same name on the same commit, so a required
+#   check that is red at push time stays red after the review arrives.
+# CodeRabbit found both in an earlier version of this gate, and it was right both times.
+#
+# Required check: "review-gate / Test or reason".
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  test-or-reason:
+    name: Test or reason
+    runs-on: ubuntu-latest
+    steps:
+      - name: A test, or a reason
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          files="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')"
+          if grep -qE '^tests/' <<< "$files"; then
+            echo "A test file changed with this pull request."
+            exit 0
+          fi
+          if grep -qiE '^no test:' <<< "$BODY"; then
+            echo "No test file, and the description says why:"
+            grep -iE '^no test:' <<< "$BODY"
+            exit 0
+          fi
+          echo "::error::This pull request changes no file under tests/. Add a test, or put a line starting with 'No test:' and the reason in the description."
+          exit 1
