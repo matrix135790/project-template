@@ -4,40 +4,40 @@ Counted from the documents, not from memory: a rule counts for a source when tha
 names it. The operative rules are in `ENGINEERING-STANDARDS.md` (ES-01 to ES-113); the deeper rules are
 in `ENGINEERING-STANDARDS-ADVANCED.md` (ES-114 to ES-221).
 
-| Source | Operative rules | Advanced rules | Total |
-| --- | --- | --- | --- |
-| The Pragmatic Programmer | 10 | 5 | 15 |
-| Code Complete | 12 | 6 | 18 |
-| Clean Code | 5 | 5 | 10 |
-| SICP | 3 | 3 | 6 |
-| The Mythical Man-Month | 9 | 5 | 14 |
-| The Art of Computer Programming | 4 | 4 | 8 |
-| Introduction to Algorithms | 4 | 5 | 9 |
-| Compilers | 1 | 4 | 5 |
-| Design Patterns | 4 | 5 | 9 |
-| Refactoring | 4 | 10 | 14 |
-| Designing Data-Intensive Applications | 15 | 5 | 20 |
-| Computer Systems: A Programmer's Perspective | 4 | 5 | 9 |
-| Operating Systems: Three Easy Pieces | 7 | 5 | 12 |
-| Working Effectively with Legacy Code | 3 | 4 | 7 |
-| Database Internals | 3 | 4 | 7 |
-| Don't Make Me Think | 3 | 4 | 7 |
-| High Performance Browser Networking | 3 | 4 | 7 |
-| OWASP Top 10 | 4 | 6 | 10 |
-| Test Driven Development | 3 | 4 | 7 |
-| Software Estimation | 3 | 4 | 7 |
-| Never Split the Difference | 3 | 4 | 7 |
-| Mobile First | 3 | 4 | 7 |
-| Docs for Developers | 3 | 4 | 7 |
-| Peopleware | 3 | 4 | 7 |
-| The Business of Expertise | 3 | 4 | 7 |
-| Refactoring UI | 3 | 4 | 7 |
-| The Tech Contracts Handbook | 3 | 4 | 7 |
-| They Ask, You Answer | 2 | 4 | 6 |
-| The Effortless Experience | 3 | 4 | 7 |
-| WCAG 2.2 | 3 | 4 | 7 |
-| The Web Application Hacker's Handbook | 2 | 4 | 6 |
-| Privacy by Design | 1 | 3 | 4 |
+| Source                                       | Operative rules | Advanced rules | Total |
+| -------------------------------------------- | --------------- | -------------- | ----- |
+| The Pragmatic Programmer                     | 10              | 5              | 15    |
+| Code Complete                                | 12              | 6              | 18    |
+| Clean Code                                   | 5               | 5              | 10    |
+| SICP                                         | 3               | 3              | 6     |
+| The Mythical Man-Month                       | 9               | 5              | 14    |
+| The Art of Computer Programming              | 4               | 4              | 8     |
+| Introduction to Algorithms                   | 4               | 5              | 9     |
+| Compilers                                    | 1               | 4              | 5     |
+| Design Patterns                              | 4               | 5              | 9     |
+| Refactoring                                  | 4               | 10             | 14    |
+| Designing Data-Intensive Applications        | 15              | 5              | 20    |
+| Computer Systems: A Programmer's Perspective | 4               | 5              | 9     |
+| Operating Systems: Three Easy Pieces         | 7               | 5              | 12    |
+| Working Effectively with Legacy Code         | 3               | 4              | 7     |
+| Database Internals                           | 3               | 4              | 7     |
+| Don't Make Me Think                          | 3               | 4              | 7     |
+| High Performance Browser Networking          | 3               | 4              | 7     |
+| OWASP Top 10                                 | 4               | 6              | 10    |
+| Test Driven Development                      | 3               | 4              | 7     |
+| Software Estimation                          | 3               | 4              | 7     |
+| Never Split the Difference                   | 3               | 4              | 7     |
+| Mobile First                                 | 3               | 4              | 7     |
+| Docs for Developers                          | 3               | 4              | 7     |
+| Peopleware                                   | 3               | 4              | 7     |
+| The Business of Expertise                    | 3               | 4              | 7     |
+| Refactoring UI                               | 3               | 4              | 7     |
+| The Tech Contracts Handbook                  | 3               | 4              | 7     |
+| They Ask, You Answer                         | 2               | 4              | 6     |
+| The Effortless Experience                    | 3               | 4              | 7     |
+| WCAG 2.2                                     | 3               | 4              | 7     |
+| The Web Application Hacker's Handbook        | 2               | 4              | 6     |
+| Privacy by Design                            | 1               | 3              | 4     |
 
 **Total: 136 operative rules and 144 advanced rules.** The advanced file has 108 rules; the table
 counts a rule once for every source it cites, so a rule that names two sources adds one to each, and the
