@@ -45,3 +45,16 @@ test('the rollback still needs the word, and the health check still has its two 
   expect(health).toContain('uses: ./.github/workflows/rollback.yml');
   expect(health).toContain('confirm: ROLLBACK');
 });
+
+test('the rollback job fires on errors as well as on a down site', () => {
+  const health = read('.github/workflows/health-check.yml');
+
+  // The condition that starts the rollback and the condition that writes the issue have to name
+  // the same two outputs. #31 added the error-rate half and the job kept testing only `down`, so
+  // the break run said the error count was over the limit and then skipped the rollback.
+  expect(health).toContain("steps.check.outputs.down == 'true'");
+  expect(health).toContain("steps.errors.outputs.errors == 'true'");
+  expect(health).toContain(
+    "if: needs.health.outputs.down == 'true' || needs.health.outputs.errors == 'true'"
+  );
+});
