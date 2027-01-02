@@ -37,4 +37,11 @@ test('the rollback still needs the word, and the health check still has its two 
   expect(health).toContain('--max-time 10');
   expect(health).toContain('That is slow, not down');
   expect(health).toContain('git merge-base --is-ancestor');
+
+  // A workflow cannot dispatch another workflow with the token GitHub gives it, so the rollback is
+  // a reusable-workflow call and the typed word is passed by the caller. Losing either half is the
+  // failure that a simulated outage found.
+  expect(rollback).toContain('workflow_call:');
+  expect(health).toContain('uses: ./.github/workflows/rollback.yml');
+  expect(health).toContain('confirm: ROLLBACK');
 });
