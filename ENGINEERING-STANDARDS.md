@@ -103,8 +103,12 @@ unhealthy.
   <https://github.com/matrix135790/project-template/actions/runs/53281141124>
 - Limit: the trigger is a check on the site's own address. It cannot see a site that answers 200
   while a feature is broken; that is what the tests and the error reporting are for.
-- Not built yet: the error-rate half. The rollback fires on a site that is down, not on errors that
-  climb while the site still answers.
+- The error-rate half fires the same rollback. `health-check.yml` asks Sentry for the unresolved
+  issues of the last hour and treats more than five as a rollback condition, and the job that starts
+  the rollback now tests that output as well as `down`. Until #36 the job tested only `down`, so a
+  break run reported the error count over the limit and then skipped the rollback; the condition and
+  the issue text now read the same two outputs, and a test in `tests/workflows.spec.js` holds them
+  together.
 
 **C3 · Tests on real devices.** Several devices, screen sizes and Android versions, a slow network
 and a screen reader.
@@ -144,13 +148,16 @@ down, and every error traced to its cause.
   <https://dashboard.uptimerobot.com/monitors/805245509>
 - Proven: the monitor was created and its first checks are recorded on the dashboard. The status page
   was read and shows the checks it runs.
-- Sentry is connected but not proving anything yet. The project `project-template` exists, an auth
-  token is in the vault, and `health-check.yml` asks Sentry for the unresolved issues of the last hour
-  and treats more than five as a rollback condition (`ERROR_LIMIT`). The token is not yet a repository
-  secret, so the step says so in the run and rolls nothing back rather than pretending:
+- Sentry is connected. The project `project-template` exists, an auth token is in the vault, and
+  `health-check.yml` asks Sentry for the unresolved issues of the last hour and treats more than five
+  as a rollback condition (`ERROR_LIMIT`).
+- Proven, the error-rate break: a run with `simulate_errors=true` forced the error count over the
+  limit with `simulate_down` false, the rollback job ran, and v0.1.0 was built, tested and published
+  again.
+  <https://github.com/matrix135790/project-template/actions/runs/53297970796>
+- Not live yet, written plainly: the token is not a repository secret, so a real release still cannot
+  read Sentry, and the step says so in the run and rolls nothing back rather than pretending:
   <https://github.com/matrix135790/project-template/actions/runs/53291555981>
-- Not proven yet: the error-rate break. It needs the secret in place first, and the proof link goes
-  here when a run shows the rollback firing on errors rather than on a down site.
 - Limit: five-minute checks mean an outage can last five minutes before anyone is told.
 
 **C6 · Coverage on the risky parts, and nothing else.** Money, the shift calculation and the data
