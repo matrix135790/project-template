@@ -159,6 +159,12 @@ jobs:
     name: Roll back to the last good release
     needs: health
     if: needs.health.outputs.down == 'true'
+    # A called workflow cannot have more permission than its caller, so the caller grants what the
+    # publish needs. Without this the run fails at startup, which is how it failed the first time.
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     uses: ./.github/workflows/rollback.yml
     with:
       ref: ${{ needs.health.outputs.target }}
