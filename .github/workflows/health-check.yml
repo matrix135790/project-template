@@ -161,9 +161,19 @@ jobs:
             echo "errors=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          count="$(curl -sS -H "Authorization: Bearer $SENTRY_TOKEN" "https://sentry.io/api/0/projects/$SENTRY_ORG/$SENTRY_PROJECT/issues/?query=is:unresolved&statsPeriod=1h" | jq "if type == \"array\" then length else -1 end" 2>/dev/null || echo -1)"
+          resp="$(curl -sS -w '\n%{http_code}' -H "Authorization: Bearer $SENTRY_TOKEN" \
+            "https://sentry.io/api/0/projects/$SENTRY_ORG/$SENTRY_PROJECT/issues/?query=is:unresolved&statsPeriod=1h" \
+            2>/dev/null || true)"
+          code="${resp##*$'\n'}"
+          body="${resp%$'\n'*}"
+          count="$(printf '%s' "$body" | jq 'if type == "array" then length else -1 end' 2>/dev/null || echo -1)"
+          echo "Sentry answered ${code:-000}."
           echo "Unresolved issues seen in the last hour: $count (limit $ERROR_LIMIT)"
           if [ "$count" -lt 0 ]; then
+            # Say what Sentry said, without the token and without a stack trace. A wrong project slug,
+            # an expired token and a token without the read scope all look the same from here, and the
+            # answer is in this line.
+            echo "Sentry said: $(printf '%s' "$body" | jq -r '.detail // .error // .' 2>/dev/null | head -c 300)"
             echo "::warning::The error count could not be read from Sentry, so nothing was rolled back for errors."
             echo "errors=false" >> "$GITHUB_OUTPUT"
             exit 0
