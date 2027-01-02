@@ -30,6 +30,105 @@ label.
 One honesty note: we do not hold the text of these books, only their principles, in our words. Where
 a rule and its book disagree, the book wins. Open it.
 
+## The fifteen company rules
+
+The owner agreed these fifteen before the books were opened. They come first: everything numbered
+below is the detail that carries them. Each one names the detailed rules behind it and the check
+that blocks a merge.
+
+- **1 · Understand before the code.** No change before someone has read the code and can say what it
+  does. ES-01 to ES-06. Check: human review.
+- **2 · Clear names and clear functions.** Every name says what the thing is, and every function does
+  one thing. ES-16 to ES-19. Check: human review.
+- **3 · No work without a test.** Nothing is called done before it has been tried. ES-32 to ES-37.
+  Check: Test, on six phone profiles and a slow link.
+- **4 · Review before merging.** New code is reviewed by a reviewer, and nobody merges alone. ES-55
+  to ES-58. Check: human review today; the review gate is control C4 below and is not built yet.
+- **5 · Every error gets fixed.** No known fault is left in place or worked around. ES-23, ES-29.
+  Check: human review.
+- **6 · Security.** No passwords or keys in the code, and an automatic check that blocks them.
+  ES-30. Check: Scan history for secrets, both scans.
+- **7 · Simplicity.** The least code that does the job, and extra complexity is refused. ES-05,
+  ES-07, ES-12, ES-13, ES-17. Check: human review.
+- **8 · Documentation and the log.** Every change is written down, and the rules themselves are a
+  file in the project. ES-18, ES-58. Check: Markdown, and human review for the changelog line.
+- **9 · Data.** A backup before any risky change, and no loss of the shop's work. ES-15, ES-38 to
+  ES-43. Check: human review.
+- **10 · Speed.** It opens fast and works on a weak phone and a bad connection. ES-44 to ES-47.
+  Check: Lighthouse, and the slow-network test.
+- **11 · Versions.** Every release has a number and a log, and any older release can be restored.
+  ES-61. Check: the deploy and rollback workflows, and `RELEASES.md`.
+- **12 · Compatibility.** It works on different screens and devices before we call it ready. ES-21,
+  ES-33. Check: Test on six profiles, and HTML.
+- **13 · The words inside the app.** Plain Egyptian Arabic, with no English or strange terms. ES-20.
+  Check: human review.
+- **14 · Privacy.** The shop's data belongs to the shop: no sharing and no other use. ES-62. Check:
+  human review.
+- **15 · When a customer has a problem.** Fix it fast, tell them, and write the cause down so it
+  cannot repeat. ES-63. Check: human review.
+
+## The six controls
+
+Approved by the owner on 2 January 2027, at the maximum version, on free services only. Each one
+says what enforces it and what has been proven. A control is not called working before a deliberate
+break has shown it blocking.
+
+**C1 · Staging before production.** Every change reaches staging first, and production moves only
+when a person promotes it.
+
+- Enforced by: the `matrix135790/project-template-staging` repository builds `main` every fifteen
+  minutes and publishes it at <https://matrix135790.github.io/project-template-staging/>; the
+  `deploy` workflow runs only when a person starts it and types `PROMOTE`.
+- Proven: deploy run #23 was started with the wrong word and failed in six seconds with "Type
+  PROMOTE to publish to production. Nothing was published"; the build and the publish were skipped.
+- Limit: staging is about ten minutes behind a merge, because GitHub runs scheduled work late.
+
+**C2 · Rollback.** One run back to a known-good version, and automatically when production is
+unhealthy.
+
+- Enforced by: the `rollback` workflow, which takes a tag or commit and the word `ROLLBACK` and
+  publishes through the same path as a release.
+- Proven: the workflow exists and is the same publish path; it has not been run against a real older
+  release, because no release has been cut yet.
+- Not built yet: the automatic half. Going back on its own when the site fails a health check, and
+  when the error rate jumps, is the next piece.
+
+**C3 · Tests on real devices.** Several devices, screen sizes and Android versions, a slow network
+and a screen reader.
+
+- Enforced by: six phone profiles, a busy-3G profile, and a keyboard-only test, run on the sources
+  and again on the built site.
+- Proven: twenty-four tests green locally and in the pipeline.
+- Limit: this is emulation, not physical devices. A fault that appears only on real hardware or in
+  real Safari can still get through. The accessibility scan is not a screen reader, although the
+  keyboard test walks the path a screen reader's user walks.
+
+**C4 · Two approvals before merging.** A reviewer who is not the author, a check that the change
+carries a test, and no self-merge.
+
+- Enforced by: not built yet. Every change already goes through a pull request whose checks must
+  pass.
+- Limit: there is one GitHub account and the agents act as it, so GitHub cannot produce two
+  different human approvals. The plan is CodeRabbit's review as the second approval, written down
+  plainly as a bot review and not a second human, plus a workflow that refuses a pull request with
+  no test and refuses an approval that comes from the author.
+
+**C5 · Watching after a release.** An alert the moment something breaks, an alert when it slows
+down, and every error traced to its cause.
+
+- Enforced by: the status page at
+  <https://matrix135790.github.io/project-template-staging/status/>, which refreshes every fifteen
+  minutes with production's real state.
+- Not built yet: the UptimeRobot monitor with email and response-time alerts (free plan, five-minute
+  checks), and Sentry error reporting tied to releases.
+
+**C6 · 100% coverage on the risky parts.** Money, the shift calculation and data, and nothing else.
+
+- Enforced by: not built yet.
+- Plan: a coverage gate that fails when any file under the designated risky paths is below 100%,
+  with the paths listed in one file. It matters for the shop app, where money and shift counts live;
+  this template carries the mechanism.
+
 ## 1. Before the first line
 
 - **ES-01 · Must · Write the change in one sentence.** What the person does, and what changes. If the
@@ -244,7 +343,18 @@ Four habits people take from these books by mistake, and the rule against each.
 - **Testing the inside.** A test that breaks when a private function is renamed tests the wrong thing.
   ES-34.
 
-## 14. The fifteen books
+## 14. Releases, privacy and the customer
+
+- **ES-61 · Must · Every release has a number, a log line and a way back.** `RELEASES.md` says how
+  the tag is cut; the deploy and rollback workflows are the way back. _Mythical Man-Month_,
+  _Pragmatic Programmer._ Check: human review for the number, the workflows for the way back.
+- **ES-62 · Must · The client's data is the client's.** Collected for the app's job only, never
+  shared, never used for anything else. _DDIA_ (maintainability). Check: human review.
+- **ES-63 · Must · A customer's problem is written down with its cause.** Fix it fast, tell them,
+  and record why it happened so it cannot repeat. _Code Complete_ (postmortems), `AGENTS.md`.
+  Check: human review.
+
+## 15. The fifteen books
 
 1. _The Pragmatic Programmer_, Hunt and Thomas.
 2. _Code Complete_, McConnell.
