@@ -35,6 +35,12 @@ on:
         default: 'false'
         type: choice
         options: ['false', 'true']
+      simulate_errors:
+        description: 'Deliberate break: report errors over the limit'
+        required: false
+        default: 'false'
+        type: choice
+        options: ['false', 'true']
 
 permissions:
   contents: read
@@ -139,11 +145,17 @@ jobs:
         id: errors
         env:
           SENTRY_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SIMULATE_ERRORS: ${{ inputs.simulate_errors || 'false' }}
           SENTRY_ORG: mohamed-k0q
           SENTRY_PROJECT: project-template
           ERROR_LIMIT: '5'
         run: |
           set -uo pipefail
+          if [ "${SIMULATE_ERRORS:-false}" = "true" ]; then
+            echo "Deliberate break: the error count is forced over the limit, so the rollback path can be proven without the Sentry secret."
+            echo "errors=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [ -z "${SENTRY_TOKEN:-}" ]; then
             echo "::warning::The error-rate check is not configured: add the repository secret SENTRY_AUTH_TOKEN. Nothing was rolled back for errors."
             echo "errors=false" >> "$GITHUB_OUTPUT"
