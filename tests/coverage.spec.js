@@ -25,7 +25,7 @@ const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
 
-const MIN = Number(process.env.COVERAGE_MIN || 60);
+const MIN = Number(process.env.COVERAGE_MIN || 101);
 const RISKY = [/src\/money/, /src\/shift/, /src\/data/];
 
 // Each source position counted once, with the innermost range's count.
