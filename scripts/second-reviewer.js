@@ -68,12 +68,19 @@ function pullRequests() {
 
 // A review from anyone who is not the author counts, whatever its state: a reviewer who asked for
 // changes has looked at the code and the answer belongs to the author, not to a second bot.
-function reviewedAlready(pr, head, author) {
-  const reviews = getJson(`repos/${REPO}/pulls/${pr}/reviews?per_page=100`, [
+// gh --slurp wraps every page in an outer array, so a single page arrives as [[review, ...]]. Reading
+// that without flattening is how the reviewer once saw no reviews at all and never took back its own
+// change request.
+function reviews(pr) {
+  const pages = getJson(`repos/${REPO}/pulls/${pr}/reviews?per_page=100`, [
     '--paginate',
     '--slurp',
   ]);
-  return reviews.some((r) => r.user && r.user.login !== author && r.commit_id === head);
+  return pages.flat();
+}
+
+function reviewedAlready(pr, head, author) {
+  return reviews(pr).some((r) => r.user && r.user.login !== author && r.commit_id === head);
 }
 
 function parseVerdict(text) {
@@ -188,11 +195,7 @@ function reviewBody({ head, summary, findings, files, diff, truncated, modelRead
 // for ever, so this withdraws the change request this reviewer made earlier on the same pull request.
 // It never approves: withdrawing an objection is not the same as approving.
 function withdrawOwnChangeRequests(pr) {
-  const earlier = getJson(`repos/${REPO}/pulls/${pr}/reviews?per_page=100`, [
-    '--paginate',
-    '--slurp',
-  ]);
-  for (const review of earlier) {
+  for (const review of reviews(pr)) {
     if (review.state !== 'CHANGES_REQUESTED') continue;
     if (!review.user || review.user.login !== 'github-actions[bot]') continue;
     gh(
