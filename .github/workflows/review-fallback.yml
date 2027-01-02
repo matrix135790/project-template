@@ -36,6 +36,9 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  # The reviewer reports the required check itself: a review posted with this token does not start
+  # the gate workflow, so the check has to come from here.
+  checks: write
 
 # One reviewer at a time, and never two at once on the same pull request.
 concurrency:

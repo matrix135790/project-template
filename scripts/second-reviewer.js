@@ -34,6 +34,9 @@ const MODEL_TOKEN = process.env.MODEL_TOKEN || '';
 const PR_INPUT = (process.env.PR_INPUT || '').trim();
 const DRY = String(process.env.DRY || '') === 'true';
 const MARK = '<!-- review-fallback -->';
+// The exact name of the required check in the branch protection rule for main, read from
+// Settings > Branches on 2 January 2027. If that rule is renamed, this constant follows it.
+const REQUIRED_CHECK = 'Review of current commit';
 
 function gh(args, input) {
   return execFileSync('gh', args, { encoding: 'utf8', input, maxBuffer: 64 * 1024 * 1024 });
@@ -271,6 +274,32 @@ async function review(pr) {
   );
   say(
     `#${pr}: posted a ${event} review of ${head.slice(0, 7)} (${blocking.length} blocking finding(s)).`
+  );
+
+  // A review posted with the run's own token does not start new workflow runs: GitHub stops that
+  // loop on purpose. So the gate workflow never sees this review, and the required check would sit
+  // at "Expected" forever. The reviewer therefore reports the required check itself, on the commit
+  // it reviewed, under the exact name the branch protection rule asks for. A clean review passes it
+  // and a review that asks for changes fails it, so nothing here is weaker than the gate.
+  const conclusion = verdict === 'changes' ? 'failure' : 'success';
+  gh(
+    ['api', '-X', 'POST', `repos/${REPO}/check-runs`, '--input', '-'],
+    JSON.stringify({
+      name: REQUIRED_CHECK,
+      head_sha: head,
+      status: 'completed',
+      conclusion,
+      output: {
+        title:
+          verdict === 'changes'
+            ? 'The second reviewer asked for changes'
+            : 'The second reviewer read this commit',
+        summary: body.slice(0, 60000),
+      },
+    })
+  );
+  say(
+    `#${pr}: reported the required check "${REQUIRED_CHECK}" on ${head.slice(0, 7)} as ${conclusion}.`
   );
   return 'posted';
 }

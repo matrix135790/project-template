@@ -31,7 +31,11 @@ test('the fallback reads the diff, can refuse, and never approves', () => {
   expect(flow).toContain('node scripts/second-reviewer.js');
   expect(flow).toContain('ollama pull "$MODEL"');
   expect(flow).toContain('pull-requests: write');
+  expect(flow).toContain('checks: write');
   expect(script).toContain("verdict === 'changes' ? 'REQUEST_CHANGES' : 'COMMENT'");
+  // The review cannot start the gate workflow from here, so the check is reported directly.
+  expect(script).toContain("const REQUIRED_CHECK = 'Review of current commit'");
+  expect(script).toContain('repos/${REPO}/check-runs');
   // The model runs in the runner, on the loopback address: GitHub Models was retired on 30 July 2026.
   expect(script).toContain('http://127.0.0.1:11434/v1/chat/completions');
   expect(script).not.toContain('models.github.ai');
