@@ -3,11 +3,17 @@ name: review-gate-review
 # Rule 2 of 2 that a change needs before it can merge: a review of the current commit by someone who
 # is not the author.
 #
-# CodeRabbit counts, and this file says plainly why: it is a bot that reviews, it submits comment
-# reviews and never approvals, so a comment review is what qualifies here. The second approval in
-# this repository is a bot review, not a second human, and the standards document says exactly that.
+# Two reviewers can satisfy it, and the pull request says which one did:
+# - CodeRabbit, the first turn. It is a bot that reviews, it submits comment reviews and never
+#   approvals, so a comment review is what qualifies here.
+# - The second reviewer in review-fallback.yml, for the days CodeRabbit cancels. It posts a review of
+#   the same diff under the same rules, and it can ask for changes.
+# Either way this is a bot review, not a second human, and the standards document says exactly that.
 # A review of an older commit does not count: after a push, nobody has reviewed the new code. A
 # standing request for changes stops the merge, whatever commit it was made on.
+#
+# The gate writes its answer onto the pull request as one comment it keeps up to date, so which
+# reviewer satisfied it is visible where the merge happens, not only inside a run.
 #
 # This file runs only on the review events, under its own check name, so the run that saw the review
 # is the run that satisfies the required check. See the note at the top of review-gate.yml.
@@ -19,7 +25,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
+  pull-requests: write
 
 jobs:
   review-of-current-commit:
@@ -34,33 +40,58 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
+
+          # One comment carries the answer, updated in place, so the pull request never fills with
+          # a new line each time someone reviews.
+          upsert() {
+            local body="$1"
+            local id
+            id="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" --paginate \
+              --jq '.[] | select(.body | startswith("<!-- review-gate -->")) | .id' | head -1 || true)"
+            if [ -n "$id" ]; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" >/dev/null
+            else
+              gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" >/dev/null
+            fi
+          }
+
           gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" --paginate \
             --jq '.[] | [.user.login, .state, .commit_id] | @tsv' > reviews.tsv || true
           if [ ! -s reviews.tsv ]; then
-            echo "::error::Nobody has reviewed this pull request. A reviewer who is not the author has to look at it: a person, or CodeRabbit."
+            echo "::error::Nobody has reviewed this pull request. A reviewer who is not the author has to look at it: a person, CodeRabbit, or the second reviewer that review-fallback.yml runs when CodeRabbit does not answer."
+            upsert "$(printf '%s\n' '<!-- review-gate -->' '**Review gate: not satisfied.** Nobody who is not the author has reviewed this pull request yet. CodeRabbit, the second reviewer in `review-fallback.yml`, or a person can satisfy it.')"
             exit 1
           fi
           # Each reviewer's latest state, and the commit that state was given on.
           awk -F '\t' '{ state[$1] = $2; sha[$1] = $3 } END { for (w in state) print w "\t" state[w] "\t" sha[w] }' reviews.tsv > latest.tsv
           reviewed=""
+          reviewed_state=""
           changes=""
           while IFS=$'\t' read -r who state sha; do
             if [ "$who" = "$AUTHOR" ]; then continue; fi
             case "$state" in
               CHANGES_REQUESTED) changes="$who" ;;
               APPROVED|COMMENTED)
-                if [ "$sha" = "$HEAD" ]; then reviewed="$who"; fi
+                if [ "$sha" = "$HEAD" ]; then reviewed="$who"; reviewed_state="$state"; fi
                 ;;
             esac
           done < latest.tsv
           if [ -n "$changes" ]; then
             echo "::error::$changes asked for changes on this pull request. Answer them before it merges."
+            upsert "$(printf '%s\n' '<!-- review-gate -->' "**Review gate: not satisfied.** \`$changes\` asked for changes on this pull request. Answer the review before it merges.")"
             exit 1
           fi
           if [ -n "$reviewed" ]; then
             echo "Reviewed by $reviewed, who is not the author ($AUTHOR), on this commit ($HEAD)."
             echo "A comment review qualifies because the reviewer is a bot that comments and does not approve: the second approval here is a bot review, not a second human."
+            {
+              echo "### Review gate satisfied"
+              echo ""
+              echo "\`$reviewed\` reviewed \`${HEAD:0:7}\` (state: \`$reviewed_state\`)."
+            } >> "$GITHUB_STEP_SUMMARY"
+            upsert "$(printf '%s\n' '<!-- review-gate -->' "**Review gate: satisfied by \`$reviewed\`.** It reviewed commit \`${HEAD:0:7}\` (state: \`$reviewed_state\`). It is a bot review, not a second human: a bot can satisfy this gate by commenting because it cannot approve.")"
             exit 0
           fi
-          echo "::error::No review of this commit by someone other than the author. Either nobody has reviewed, or the only reviews are of an older commit."
+          echo "::error::No review of this commit by someone other than the author. Either nobody has reviewed, or the only reviews are of an older commit. CodeRabbit, the second reviewer in review-fallback.yml, or a person can satisfy it."
+          upsert "$(printf '%s\n' '<!-- review-gate -->' '**Review gate: not satisfied.** No review of the current commit by someone who is not the author. CodeRabbit, the second reviewer in `review-fallback.yml`, or a person can satisfy it.')"
           exit 1
