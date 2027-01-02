@@ -11,8 +11,11 @@ name: health-check
 #           rollback on slowness would throw away a good release over a cold cache.
 #   ONE   - a single failed check rolls nothing back. Networks blink; three in a row do not.
 #
-# The version to go back to is the newest tag that is not the one just published. If only one tag
-# exists, the rollback republishes that same tag, and the run says so.
+# Which version it goes back to: the newest tag that is an ancestor of the commit that was actually
+# published, and is not that commit. The published commit is read from the repository variable
+# LAST_DEPLOY_SHA, which the deploy workflow writes after it publishes. Without that variable this
+# job refuses to guess and stops, because guessing wrong republishes the version that just failed,
+# or skips the last good release. CodeRabbit caught both of those in the first version of this file.
 #
 # The deliberate break is an input: simulate_down=true makes every check report no answer, which is
 # a down site as far as this file is concerned, and the whole chain runs.
@@ -50,19 +53,35 @@ jobs:
 
       - name: Which version is live, and which one we go back to
         id: versions
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           git fetch --tags --force
-          current="$(git tag --sort=-v:refname | head -1)"
-          previous="$(git tag --sort=-v:refname | sed -n 2p)"
-          echo "Newest tag: ${current:-none}"
-          if [ -z "$previous" ]; then
-            echo "Only one tag exists, so a rollback republishes $current. The run says so rather than pretending to go back further."
-            previous="$current"
-          else
-            echo "Previous tag: $previous"
+          published="$(gh variable get LAST_DEPLOY_SHA --repo "$GITHUB_REPOSITORY" 2>/dev/null || true)"
+          if [ -z "$published" ]; then
+            echo "::error::No published commit is recorded, so this job cannot tell which version is live. Start a rollback by hand and name the tag."
+            exit 1
           fi
-          echo "target=$previous" >> "$GITHUB_OUTPUT"
+          echo "Published commit: $published"
+          target=""
+          for tag in $(git tag --sort=-v:refname); do
+            tag_commit="$(git rev-list -n1 "$tag")"
+            if [ "$tag_commit" = "$published" ]; then
+              echo "Skipping $tag: it is the commit that is already live."
+              continue
+            fi
+            if git merge-base --is-ancestor "$tag_commit" "$published"; then
+              target="$tag"
+              break
+            fi
+          done
+          if [ -z "$target" ]; then
+            echo "::error::No tag is older than the published commit, so there is nothing to go back to. A person has to decide what to publish."
+            exit 1
+          fi
+          echo "Rollback target: $target"
+          echo "target=$target" >> "$GITHUB_OUTPUT"
 
       - name: Is the site genuinely down
         id: check
@@ -74,21 +93,23 @@ jobs:
           down=0
           for i in 1 2 3; do
             if [ "$SIMULATE_DOWN" = "true" ]; then
-              code=000; t=0
+              code=000
+              t=0
             else
               out="$(curl -sS -o /dev/null -w '%{http_code} %{time_total}' --max-time 10 "$URL" 2>/dev/null || true)"
-              code="${out%% *}"; t="${out##* }"
+              code="${out%% *}"
+              t="${out##* }"
             fi
             echo "check $i: status=${code:-000} time=${t:-0}s"
-            if [ "${code:-000}" = "000" ] || [ "${code:-000}" -ge 400 ] 2>/dev/null; then
-              down=$((down+1))
+            if [ "${code:-000}" = "000" ] || { [ "${code:-000}" -ge 400 ] 2>/dev/null; }; then
+              down=$((down + 1))
             else
               down=0
               if awk "BEGIN{exit !(${t:-0} > 2)}"; then
                 echo "The site answered in ${t}s. That is slow, not down: recorded here, left to Lighthouse, nothing rolled back."
               fi
             fi
-            [ "$i" -lt 3 ] && sleep 30
+            if [ "$i" -lt 3 ]; then sleep 30; fi
           done
           if [ "$down" -ge 3 ]; then
             echo "down=true" >> "$GITHUB_OUTPUT"
@@ -106,16 +127,12 @@ jobs:
           URL: ${{ inputs.url || 'https://matrix135790.github.io/project-template/' }}
         run: |
           set -euo pipefail
-          if [ -z "${TARGET:-}" ]; then
-            echo "::error::No tag to go back to. Start a rollback by hand and name the commit."
-            exit 1
-          fi
           echo "The site at $URL is down. Rolling back to $TARGET through rollback.yml, which publishes the same way deploy does."
           gh workflow run rollback.yml --repo "$GITHUB_REPOSITORY" -f ref="$TARGET" -f confirm=ROLLBACK
           gh issue create --repo "$GITHUB_REPOSITORY" \
             --title "Rolled back to $TARGET: the site was down after a release" \
-            --body "The health check after the release saw no working site at $URL three times in a row, 30 seconds apart. The rollback workflow was started for $TARGET. Read the health-check run for the status codes, and the rollback run for the publish." \
-            || true
+            --body "The health check after the release saw no working site at $URL three times in a row, 30 seconds apart. The rollback workflow was started for $TARGET. Read the health-check run for the status codes, and the rollback run for the publish." ||
+            true
 
       - name: Say what happened
         run: |
