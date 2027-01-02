@@ -4,9 +4,9 @@ name: review-gate
 #
 # 1. A test comes with the change, or the pull request says in one line why it cannot. The line is
 #    "No test:" followed by the reason, at the start of a line in the description.
-# 2. An approving review exists that is not the author's. CodeRabbit counts: it is a reviewer that is
-#    not the author, and this file says plainly that the second approval is a bot review, not a
-#    second human.
+# 2. A review exists that is not the author's. CodeRabbit counts: it is a reviewer that is not the
+#    author, and this file says plainly that the second approval is a bot review, not a second human.
+#    A standing request for changes from any reviewer stops the merge.
 #
 # The gate re-runs when the description changes, so adding the "No test:" line or a review takes
 # effect without pushing again.
@@ -45,20 +45,39 @@ jobs:
           echo "::error::This pull request changes no file under tests/. Add a test, or put a line starting with 'No test:' and the reason in the description."
           exit 1
 
-      - name: An approval that is not the author's
+      - name: A review that is not the author's
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR: ${{ github.event.pull_request.number }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           set -euo pipefail
-          approved="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" --paginate \
-            --jq '.[] | select(.state=="APPROVED") | .user.login' | sort -u || true)"
-          for who in $approved; do
-            if [ "$who" != "$AUTHOR" ]; then
-              echo "Approved by $who, who is not the author ($AUTHOR)."
-              exit 0
-            fi
-          done
-          echo "::error::No approving review from anyone other than the author. Ask a reviewer, or CodeRabbit, to approve."
+          # The latest state of each reviewer's review, one line per reviewer.
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" --paginate \
+            --jq '.[] | [.user.login, .state] | @tsv' > reviews.tsv || true
+          if [ ! -s reviews.tsv ]; then
+            echo "::error::Nobody has reviewed this pull request. A reviewer who is not the author has to look at it: a person, or CodeRabbit."
+            exit 1
+          fi
+          # Keep the last state per reviewer, drop the author, and refuse a standing request for changes.
+          awk -F '\t' '{ state[$1] = $2 } END { for (who in state) print who "\t" state[who] }' reviews.tsv > latest.tsv
+          reviewed=""
+          changes=""
+          while IFS=$'\t' read -r who state; do
+            if [ "$who" = "$AUTHOR" ]; then continue; fi
+            case "$state" in
+              APPROVED|COMMENTED) reviewed="$who" ;;
+              CHANGES_REQUESTED) changes="$who" ;;
+            esac
+          done < latest.tsv
+          if [ -n "$changes" ]; then
+            echo "::error::$changes asked for changes on this pull request. Answer them before it merges."
+            exit 1
+          fi
+          if [ -n "$reviewed" ]; then
+            echo "Reviewed by $reviewed, who is not the author ($AUTHOR)."
+            echo "This is a review by someone other than the author. When it is CodeRabbit, it is a bot review and not a second human, and the document says so."
+            exit 0
+          fi
+          echo "::error::Only the author has reviewed this pull request. A reviewer who is not the author has to look at it."
           exit 1
