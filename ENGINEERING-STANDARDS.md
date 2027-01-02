@@ -1,7 +1,7 @@
 # Engineering standards
 
-The rules this shop builds software by, taken from fifteen classic programming books and turned into
-things a person can check. `AGENTS.md` sends every agent here before it touches code.
+The rules this shop builds software by, taken from fifteen classic programming books and four more
+sources, and turned into things a person can check. `AGENTS.md` sends every agent here before it touches code.
 
 The rules are numbered so a pull request, a review or an issue can cite one: "this change breaks
 ES-40". A rule carries its weight:
@@ -371,6 +371,60 @@ Four habits people take from these books by mistake, and the rule against each.
 13. _Operating Systems: Three Easy Pieces_, Arpaci-Dusseau.
 14. _Working Effectively with Legacy Code_, Feathers.
 15. _Database Internals_, Petrov.
+
+## 16. Four more sources
+
+Four sources the owner added on 2 January 2027, after the books. They are not books to read cover to
+cover: three are references you check against, and one is a discipline. Their rules carry the same
+weight, name the same kind of check, and sit alongside everything above.
+
+### Usability, from _Don't Make Me Think_ (Steve Krug)
+
+- **ES-64 · Must · A screen explains itself.** If a person has to be told how to use it, the screen is
+  wrong, not the person. _Don't Make Me Think._ Check: human review.
+- **ES-65 · Must · One obvious next action per screen.** Two equal buttons is a question, and a
+  question at the wrong moment is a lost sale. _Don't Make Me Think._ Check: human review.
+- **ES-66 · Should · Cut the words, then cut them again.** Every word the client reads has to earn the
+  space it takes. _Don't Make Me Think._ Check: human review.
+
+### Performance, from _High Performance Browser Networking_ (Ilya Grigorik)
+
+- **ES-67 · Must · Fewer bytes and fewer requests before clever code.** The budget is the page's
+  weight, not the profiler's opinion. _High Performance Browser Networking._ Check: Lighthouse.
+- **ES-68 · Must · Design for the slow link, not the office link.** A page is ready when it is usable
+  at 3G latency on a weak phone. _High Performance Browser Networking._ Check: Test, the slow-network
+  test.
+- **ES-69 · Should · Cache what never changes, and never cache what does.** A stale file that cannot
+  be refreshed is worse than a slow one. _High Performance Browser Networking._ Check: human review.
+
+### Security, from the OWASP Top 10
+
+- **ES-70 · Never · Trust input from a person or from the network.** Validate it, encode it on the way
+  out, and pass it as a parameter rather than as text. _OWASP Top 10_ (injection, cross-site
+  scripting). Check: Semgrep, and human review for what it does not see.
+- **ES-71 · Never · Check access only in the screen.** Every action is authorised where it is
+  performed, not only where it is drawn. _OWASP Top 10_ (broken access control). Check: human review.
+- **ES-72 · Never · Let a secret or a stack trace reach the page.** The error the person sees is a
+  sentence; the detail goes to the log. _OWASP Top 10_ (security misconfiguration). Check: Scan
+  history for secrets, and human review.
+- **ES-73 · Must · Keep dependencies current.** A known vulnerable version blocks the merge instead of
+  waiting for a review to notice it. _OWASP Top 10_ (vulnerable and outdated components). Check:
+  Trivy, and Dependabot's weekly pull requests.
+
+### Test-first, from _Test Driven Development: By Example_ (Kent Beck)
+
+- **ES-74 · Must · Write the failing test first.** Red, green, refactor, in that order. A test written
+  afterwards proves the code does what it does, not that it does what was wanted. _Test Driven
+  Development._ Check: human review.
+- **ES-75 · Must · Take the smallest step that turns the test green, then clean up.** _Test Driven
+  Development._ Check: human review.
+- **ES-76 · Must · A bug gets a test that reproduces it before the fix.** The test is the proof the
+  bug was understood, and the reason it cannot come back quietly. _Test Driven Development._ Check:
+  human review, then Test runs it.
+
+These four are references, not reading: the OWASP list is checked against every form and every
+endpoint, the performance book is the reason behind the byte budget, Krug is the reason a screen is
+allowed to be simple, and Beck is the order the work is done in.
 
 The Arabic copy of this file is [ENGINEERING-STANDARDS.ar.md](ENGINEERING-STANDARDS.ar.md). The two
 say the same thing and change together: a rule added to one is added to the other in the same pull
