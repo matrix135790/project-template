@@ -8,6 +8,7 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the vers
 
 ### Added
 
+- `AGENTS.md` with the project rules for agents.
 - The template itself: one page, one test, and the pipeline that checks both.
 - markdownlint with a config for these docs, run as the `Markdown` check on every pull request.
 
