@@ -139,6 +139,8 @@ jobs:
           fi
 
       # The second half of C2: a site that still answers 200 while errors climb is broken too.
+      # The window is written into the search as firstSeen:-1h. statsPeriod is not used: Sentry answers 400
+      # for "1h" there, and the valid choices are '', 24h and 14d, none of which is the hour this wants.
       # The token lives in the repository secret SENTRY_AUTH_TOKEN. Without it this step says so
       # and rolls nothing back, rather than pretending the check ran.
       - name: Did errors climb after this release
@@ -162,7 +164,7 @@ jobs:
             exit 0
           fi
           resp="$(curl -sS -w '\n%{http_code}' -H "Authorization: Bearer $SENTRY_TOKEN" \
-            "https://sentry.io/api/0/projects/$SENTRY_ORG/$SENTRY_PROJECT/issues/?query=is:unresolved&statsPeriod=1h" \
+            "https://sentry.io/api/0/projects/$SENTRY_ORG/$SENTRY_PROJECT/issues/?query=is%3Aunresolved%20firstSeen%3A-1h" \
             2>/dev/null || true)"
           code="${resp##*$'\n'}"
           body="${resp%$'\n'*}"
