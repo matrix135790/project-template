@@ -6,7 +6,7 @@
 
 - اقرأ `DEFINITION-OF-DONE.md` و`GUIDE.md` و`ENGINEERING-STANDARDS.ar.md` قبل أي عمل، وامشِ عليها.
 - `ENGINEERING-STANDARDS.ar.md` هي قواعد الهندسة المستخلصة من خمسة عشر كتاب برمجة، والنسخة الإنجليزية
-  `ENGINEERING-STANDARDS.md`. كل قاعدة ليها رقم من ES-01 لـ ES-76.
+  `ENGINEERING-STANDARDS.md`. كل قاعدة ليها رقم من ES-01 لـ ES-113.
 - إن لم تفهم طلبًا، اسأل سؤالًا واحدًا محددًا بدلًا من التخمين.
 
 ## أثناء العمل
