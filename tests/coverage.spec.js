@@ -36,7 +36,9 @@ function measure(scripts) {
       for (const r of fn.ranges) ranges.push(r);
     }
   }
-  const points = [...new Set(ranges.flatMap((r) => [r.startOffset, r.endOffset]))].sort((a, b) => a - b);
+  const points = [...new Set(ranges.flatMap((r) => [r.startOffset, r.endOffset]))].sort(
+    (a, b) => a - b
+  );
   let total = 0;
   let used = 0;
   for (let i = 0; i < points.length - 1; i += 1) {
@@ -81,15 +83,18 @@ test('the risky code is covered by the tests that ran', async ({ page, browserNa
 
   const origin = page.url().split('/').slice(0, 3).join('/');
   const counted = result.filter((script) =>
-    riskyFilesExist ? RISKY.some((r) => r.test(script.url)) : script.url.startsWith(origin),
+    riskyFilesExist ? RISKY.some((r) => r.test(script.url)) : script.url.startsWith(origin)
   );
 
   const { total, used } = measure(counted);
   const percent = total === 0 ? 0 : (used / total) * 100;
   console.log(
-    `Coverage on ${riskyFilesExist ? 'the risky src modules' : 'the shipped app script'}: ${percent.toFixed(1)}% of ${total} bytes, minimum ${MIN}%.`,
+    `Coverage on ${riskyFilesExist ? 'the risky src modules' : 'the shipped app script'}: ${percent.toFixed(1)}% of ${total} bytes, minimum ${MIN}%.`
   );
 
   expect(total, 'Nothing was measured, so the gate cannot pass.').toBeGreaterThan(0);
-  expect(percent, `Coverage ${percent.toFixed(1)}% is below the gate of ${MIN}%.`).toBeGreaterThanOrEqual(MIN);
+  expect(
+    percent,
+    `Coverage ${percent.toFixed(1)}% is below the gate of ${MIN}%.`
+  ).toBeGreaterThanOrEqual(MIN);
 });
