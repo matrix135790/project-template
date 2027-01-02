@@ -87,11 +87,24 @@ when a person promotes it.
 unhealthy.
 
 - Enforced by: the `rollback` workflow, which takes a tag or commit and the word `ROLLBACK` and
-  publishes through the same path as a release.
-- Proven: the workflow exists and is the same publish path; it has not been run against a real older
-  release, because no release has been cut yet.
-- Not built yet: the automatic half. Going back on its own when the site fails a health check, and
-  when the error rate jumps, is the next piece.
+  publishes through the same path as a release; and the `health-check` workflow, which runs after
+  every successful deploy, looks at the live site three times, and calls the rollback itself.
+- Down, and therefore a rollback: an HTTP status of 400 or worse, or no answer at all within 10
+  seconds, three checks in a row, 30 seconds apart. Slow (a 200 that takes over 2 seconds) is
+  recorded and left to Lighthouse. One failed check rolls nothing back.
+- The version it goes back to is the newest tag that is an ancestor of the commit the deploy
+  recorded, and never that commit itself. If the record is missing, the job refuses and says a
+  person has to decide, rather than guessing.
+- Proven, the break: a run with `simulate_down=true` saw three checks with no answer, created the
+  issue, called the rollback, and v0.1.0 was built, tested and published.
+  <https://github.com/matrix135790/project-template/actions/runs/53284273940>
+- Proven, the healthy path: a real deploy published, the health check ran on its own, found the site
+  up, and rolled nothing back.
+  <https://github.com/matrix135790/project-template/actions/runs/53281141124>
+- Limit: the trigger is a check on the site's own address. It cannot see a site that answers 200
+  while a feature is broken; that is what the tests and the error reporting are for.
+- Not built yet: the error-rate half. The rollback fires on a site that is down, not on errors that
+  climb while the site still answers.
 
 **C3 · Tests on real devices.** Several devices, screen sizes and Android versions, a slow network
 and a screen reader.
@@ -106,28 +119,54 @@ and a screen reader.
 **C4 · Two approvals before merging.** A reviewer who is not the author, a check that the change
 carries a test, and no self-merge.
 
-- Enforced by: not built yet. Every change already goes through a pull request whose checks must
-  pass.
-- Limit: there is one GitHub account and the agents act as it, so GitHub cannot produce two
-  different human approvals. The plan is CodeRabbit's review as the second approval, written down
-  plainly as a bot review and not a second human, plus a workflow that refuses a pull request with
-  no test and refuses an approval that comes from the author.
+- Enforced by: two required checks on `main`. `review-gate / Test or reason` fails a pull request
+  that changes no file under `tests/` unless its description carries a line starting with
+  `No test:` and the reason. `review-gate-review / Review of the current commit` fails unless
+  someone who is not the author has reviewed the current commit, and a standing request for changes
+  blocks the merge whatever commit it was made on.
+- Proven, the break: a pull request with no review failed with "Nobody has reviewed this pull
+  request", and the required check kept the merge button closed until a review arrived.
+  <https://github.com/matrix135790/project-template/actions/runs/53266774693>
+- Limit, written plainly: the second approval is a **bot review, not a second human**. There is one
+  GitHub account and the agents act as it, so GitHub cannot produce two human approvals. CodeRabbit
+  is a reviewer that is not the author, and the workflow says so in its own comments.
+- Limit: CodeRabbit submits comment reviews, not approvals, so a comment review is what qualifies.
+  The gate does not pretend otherwise.
 
 **C5 · Watching after a release.** An alert the moment something breaks, an alert when it slows
 down, and every error traced to its cause.
 
 - Enforced by: the status page at
   <https://matrix135790.github.io/project-template-staging/status/>, which refreshes every fifteen
-  minutes with production's real state.
-- Not built yet: the UptimeRobot monitor with email and response-time alerts (free plan, five-minute
-  checks), and Sentry error reporting tied to releases.
+  minutes with production's real state; and an uptime monitor on
+  <https://matrix135790.github.io/project-template/> checking every five minutes, with one email to
+  `matrix135790.m@gmail.com` when the site goes down and no repeat alerts.
+  <https://dashboard.uptimerobot.com/monitors/805245509>
+- Proven: the monitor was created and its first checks are recorded on the dashboard. The status page
+  was read and shows the checks it runs.
+- Not built yet: Sentry. There is no error reporting tied to releases, so "every error traced to its
+  cause" is not true yet, and this line is the record of that.
+- Limit: five-minute checks mean an outage can last five minutes before anyone is told.
 
-**C6 · 100% coverage on the risky parts.** Money, the shift calculation and data, and nothing else.
+**C6 · Coverage on the risky parts, and nothing else.** Money, the shift calculation and the data
+path.
 
-- Enforced by: not built yet.
-- Plan: a coverage gate that fails when any file under the designated risky paths is below 100%,
-  with the paths listed in one file. It matters for the shop app, where money and shift counts live;
-  this template carries the mechanism.
+- Enforced by: `tests/coverage.spec.js`, run by the `Test` job on every pull request. It measures
+  with Chrome's own precise coverage through the DevTools protocol Playwright already drives, counts
+  each source position once using the innermost range, and compares the unrounded percentage with
+  the floor.
+- The floor is **60%**, not 100%. Sixty because one uncovered branch should not stop every small
+  change, and because a module where more than a third of the executable bytes never ran is not
+  tested enough to ship. It goes up as the risky modules get real tests. The file says the number
+  and the reason, and `COVERAGE_MIN` changes it.
+- The scope: `src/money*`, `src/shift*`, `src/data*` and the shipped app script. No such src file
+  exists in this template yet, so today the gate measures the shipped script, and says so in its
+  output. The scope narrows to the risky modules the moment they exist.
+- Proven, the break: with the floor raised to 101, the Test job failed with "Coverage 100.0% is
+  below the gate of 101%" and every step after it was skipped.
+  <https://github.com/matrix135790/project-template/actions/runs/53284843618>
+- Limit: this is line coverage, not proof of correctness. A line can run in a test that asserts
+  nothing about it.
 
 ## 1. Before the first line
 
