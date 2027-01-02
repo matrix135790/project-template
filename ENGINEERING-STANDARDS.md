@@ -131,6 +131,20 @@ carries a test, and no self-merge.
 - Proven, the break: a pull request with no review failed with "Nobody has reviewed this pull
   request", and the required check kept the merge button closed until a review arrived.
   <https://github.com/matrix135790/project-template/actions/runs/53266774693>
+- Two reviewers can satisfy the review rule, and the pull request says which one did. CodeRabbit has
+  the first turn. When it cancels, `review-fallback.yml` reviews the diff itself twelve minutes after
+  a push: a model runs inside the runner (`qwen2.5-coder:7b`, pulled once and cached), reads the diff
+  and the description, refuses on its own for the lines the standards forbid, can ask for changes,
+  never approves, and posts nothing and fails when it cannot form a verdict. It reports the required
+  check itself, because a review posted with the run's own token does not start the gate workflow.
+- Proven, the fallback, on a pull request where CodeRabbit was paused: a planted TODO got a change
+  request naming the file and the line, the corrected commit got a clean review, and that review
+  satisfied the required check and let the merge through.
+  <https://github.com/matrix135790/project-template/actions/runs/53340353027>
+  <https://github.com/matrix135790/project-template/actions/runs/53341249289>
+  <https://github.com/matrix135790/project-template/actions/runs/53344055558>
+- Limit: the fallback reads a diff with a seven billion parameter model on a free runner. It is a
+  second reading, not a better one than CodeRabbit's, and the run costs about three minutes.
 - Limit, written plainly: the second approval is a **bot review, not a second human**. There is one
   GitHub account and the agents act as it, so GitHub cannot produce two human approvals. CodeRabbit
   is a reviewer that is not the author, and the workflow says so in its own comments.
