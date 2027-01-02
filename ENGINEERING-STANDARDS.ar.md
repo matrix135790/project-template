@@ -146,9 +146,12 @@ current commit` بيرفض إلا لو حد مش الكاتب راجع الكو�
 - متثبت بالكسر: تشغيل بـ `simulate_errors=true` جبر عدد الأخطاء يعدّي الحد و`simulate_down` كانت false،
   ومهمة الرجوع اشتغلت، وv0.1.0 اتبنت واتجربت واتنشرت تاني.
   <https://github.com/matrix135790/project-template/actions/runs/53297970796>
-- لسه مش شغال حقيقي، ومكتوب بصراحة: التوكن لسه مش secret في المستودع، فنشر حقيقي لسه مايقدرش يقرا Sentry،
-  والخطوة بتقول كده في التشغيل ومابترجّعش حاجة بدل ما تدّعي:
-  <https://github.com/matrix135790/project-template/actions/runs/53291555981>
+- شغال حقيقي، والتوكن موجود: `SENTRY_AUTH_TOKEN` بقى secret في المستودع، والفحص بيقرا Sentry في كل تشغيل
+  صحي. التشغيل اللي مالقاش مشكلة بيقول كده ومابيرجّعش حاجة: «Sentry answered 200. Unresolved issues seen
+  in the last hour: 0 (limit 5).»
+  <https://github.com/matrix135790/project-template/actions/runs/53350955419>
+- النافذة مكتوبة في البحث كـ `firstSeen:-1h`، مش `statsPeriod`. أول تشغيل حقيقي رد 400 «Invalid
+  stats_period» والتوكن سليم، وعشان كده الفحص بقى بيطبع الحالة والرسالة اللي Sentry بيبعتها بدل -1 لوحده.
 - الحد: فحص كل خمس دقايق معناه إن العطل ممكن ياخد خمس دقايق قبل ما حد يعرف.
 
 **C6 · تغطية في الأجزاء الخطيرة، وبس.** الفلوس وحساب الوردية ومسار البيانات.

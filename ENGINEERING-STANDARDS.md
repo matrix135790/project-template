@@ -169,9 +169,13 @@ down, and every error traced to its cause.
   limit with `simulate_down` false, the rollback job ran, and v0.1.0 was built, tested and published
   again.
   <https://github.com/matrix135790/project-template/actions/runs/53297970796>
-- Not live yet, written plainly: the token is not a repository secret, so a real release still cannot
-  read Sentry, and the step says so in the run and rolls nothing back rather than pretending:
-  <https://github.com/matrix135790/project-template/actions/runs/53291555981>
+- Live, with the token in place: `SENTRY_AUTH_TOKEN` is a repository secret, and the check reads
+  Sentry on every health run. A run that found nothing wrong says so and rolls nothing back:
+  "Sentry answered 200. Unresolved issues seen in the last hour: 0 (limit 5)."
+  <https://github.com/matrix135790/project-template/actions/runs/53350955419>
+- The window is `firstSeen:-1h` in the search, not `statsPeriod`. The first live run answered 400
+  "Invalid stats_period" with a perfectly good token, which is why the check now prints the status
+  and the message Sentry gives instead of a bare -1.
 - Limit: five-minute checks mean an outage can last five minutes before anyone is told.
 
 **C6 · Coverage on the risky parts, and nothing else.** Money, the shift calculation and the data
