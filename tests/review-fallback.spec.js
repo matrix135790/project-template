@@ -38,6 +38,9 @@ test('the fallback reads the diff, can refuse, and never approves', () => {
   expect(script).toContain('repos/${REPO}/check-runs');
   // A clean review withdraws this reviewer's own earlier change request, and still never approves.
   expect(script).toContain('reviews/${review.id}/dismissals');
+  // gh --slurp wraps pages in an outer array; reading it unflattened is how the reviewer once saw no
+  // reviews at all. The flatten is load-bearing, so it is held here.
+  expect(script).toContain('pages.flat()');
   // A TODO only counts as a comment in code: the word in a document is prose, not a leftover.
   const docs = [
     '+++ b/ENGINEERING-STANDARDS.md',
