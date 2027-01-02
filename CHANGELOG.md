@@ -8,6 +8,15 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the vers
 
 ### Added
 
+- Four more sources in the engineering standards, with rules ES-64 to ES-76: usability from _Don't
+  Make Me Think_, performance from _High Performance Browser Networking_, security from the OWASP Top
+  10, and test-first from _Test Driven Development_. Each rule names its check or says human review.
+- `PRODUCTION.md` and the production gate: merging publishes to staging, and production moves only
+  when a person runs the `deploy` workflow and types `PROMOTE`. A `rollback` workflow goes back to a
+  tag or commit through the same publish path.
+- Six phone profiles, a slow-3G profile and a keyboard-only test in the test suite.
+- The fifteen company rules at the top of the engineering standards, in the owner's wording, and the
+  six controls with what enforces each one, what has been proven, and what is still missing.
 - `ENGINEERING-STANDARDS.md` and `ENGINEERING-STANDARDS.ar.md`: sixty engineering rules taken
   from the fifteen classic programming books, with the twelve review questions and a map from a
   problem to the book that answers it. `AGENTS.md` sends every agent to them before it touches code.
