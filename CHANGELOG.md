@@ -8,6 +8,9 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the vers
 
 ### Added
 
+- Thirteen more sources in the engineering standards, ES-77 to ES-113, and `COVERAGE.md`: the rules
+  each source produced and the significant ideas no rule covers yet. With the four in the line below,
+  seventeen sources were added today.
 - Four more sources in the engineering standards, with rules ES-64 to ES-76: usability from _Don't
   Make Me Think_, performance from _High Performance Browser Networking_, security from the OWASP Top
   10, and test-first from _Test Driven Development_. Each rule names its check or says human review.
