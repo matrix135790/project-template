@@ -36,6 +36,8 @@ test('the fallback reads the diff, can refuse, and never approves', () => {
   // The review cannot start the gate workflow from here, so the check is reported directly.
   expect(script).toContain("const REQUIRED_CHECK = 'Review of current commit'");
   expect(script).toContain('repos/${REPO}/check-runs');
+  // A clean review withdraws this reviewer's own earlier change request, and still never approves.
+  expect(script).toContain('reviews/${review.id}/dismissals');
   // The model runs in the runner, on the loopback address: GitHub Models was retired on 30 July 2026.
   expect(script).toContain('http://127.0.0.1:11434/v1/chat/completions');
   expect(script).not.toContain('models.github.ai');
