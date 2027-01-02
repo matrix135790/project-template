@@ -1,0 +1,46 @@
+// The second reviewer: the judgement layer that refuses a diff on its own, and the wiring that lets
+// it satisfy the review gate when CodeRabbit does not answer. These read files, so they catch the
+// change that quietly removes the second path - the same reason tests/workflows.spec.js exists.
+const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const { addedLines } = require('../scripts/review-rules');
+
+const read = (p) => fs.readFileSync(p, 'utf8');
+
+test('the second reviewer refuses the lines the standards forbid', () => {
+  const bad = [
+    '+++ b/app.js',
+    '+console.log("token", t)',
+    '+try { x() } catch (e) {}',
+    '+const k = "ghp_abcdefghijklmnopqrstuvwx"',
+    '+el.innerHTML = user.name',
+  ].join('\n');
+  const found = addedLines(bad);
+  expect(found.length).toBeGreaterThanOrEqual(4);
+  expect(found.map((f) => f.what).join(' ')).toContain('Debug output');
+  expect(found.every((f) => f.file === 'app.js')).toBe(true);
+});
+
+test('a clean diff has nothing to answer', () => {
+  expect(addedLines('+++ b/app.js\n+const total = items.length;')).toEqual([]);
+});
+
+test('the fallback reads the diff, can refuse, and never approves', () => {
+  const script = read('scripts/second-reviewer.js');
+  const flow = read('.github/workflows/review-fallback.yml');
+  expect(flow).toContain('node scripts/second-reviewer.js');
+  expect(flow).toContain('models: read');
+  expect(flow).toContain('pull-requests: write');
+  expect(script).toContain("verdict === 'changes' ? 'REQUEST_CHANGES' : 'COMMENT'");
+  expect(script).not.toContain("'APPROVE'");
+  // Silence is not a pass: no verdict means nothing is posted and the run fails.
+  expect(script).toContain("return 'failed'");
+});
+
+test('the review gate still asks for a non-author review of this commit, and says who gave it', () => {
+  const gate = read('.github/workflows/review-gate-review.yml');
+  expect(gate).toContain('if [ "$who" = "$AUTHOR" ]; then continue; fi');
+  expect(gate).toContain('if [ "$sha" = "$HEAD" ]');
+  expect(gate).toContain('<!-- review-gate -->');
+  expect(gate).toContain('pull-requests: write');
+});
