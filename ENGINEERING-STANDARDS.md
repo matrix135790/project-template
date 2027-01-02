@@ -426,6 +426,137 @@ These four are references, not reading: the OWASP list is checked against every 
 endpoint, the performance book is the reason behind the byte budget, Krug is the reason a screen is
 allowed to be simple, and Beck is the order the work is done in.
 
+## 17. Ten more sources
+
+Ten more sources the owner added on 2 January 2027, in two batches of five. They are about the business
+around the code as much as the code: what to build, what to charge, what to sign, what to write, and
+how to keep people from burning out. Same shape as everything above: weight, source, check.
+
+### Estimating, from _Software Estimation_ (Steve McConnell)
+
+- **ES-77 · Must · An estimate is a range with a confidence, never a single date.** "Three to five
+  weeks, most likely four" is an estimate; "four weeks" is a promise nobody can keep. _Software
+  Estimation._ Check: human review.
+- **ES-78 · Should · Estimate from what happened before, not from what you hope.** The last three
+  projects are the evidence; write the number down when the work ends. _Software Estimation._ Check:
+  human review.
+- **ES-79 · Must · An estimate only becomes a commitment when the person who carries the risk says
+  so.** _Software Estimation._ Check: human review.
+
+### Negotiating, from _Never Split the Difference_ (Chris Voss)
+
+- **ES-80 · Must · Ask a calibrated question instead of arguing.** "How am I supposed to do that at
+  that price?" invites a real answer; "that is too cheap" invites a fight. _Never Split the
+  Difference._ Check: human review.
+- **ES-81 · Should · Let the other side say no first.** A no is the beginning of a negotiation, not
+  the end of it. _Never Split the Difference._ Check: human review.
+- **ES-82 · Never · Split the difference on price.** Half of a wrong price is still a wrong price.
+  _Never Split the Difference._ Check: human review.
+
+### Mobile first, from _Mobile First_ (Luke Wroblewski)
+
+- **ES-83 · Must · Design the smallest screen first.** What survives 320 pixels is what the app is
+  really about; everything else is added back deliberately. _Mobile First._ Check: Test, on the
+  smallest profile.
+- **ES-84 · Must · One primary action per screen.** The second action is smaller, or it waits.
+  _Mobile First._ Check: human review.
+- **ES-85 · Should · Content before decoration.** Decide what the screen says before how it looks.
+  _Mobile First._ Check: human review.
+
+### Documentation, from _Docs for Developers_
+
+- **ES-86 · Must · A guide answers the question the reader actually has.** Written in the reader's
+  words, not in the system's. _Docs for Developers._ Check: human review.
+- **ES-87 · Must · Every code sample runs as written.** A sample that needs a fix before it works
+  teaches the reader to distrust the docs. _Docs for Developers._ Check: human review, and Markdown
+  for the file itself.
+- **ES-88 · Should · The quickstart takes under five minutes.** _Docs for Developers._ Check: human
+  review.
+
+### People, from _Peopleware_
+
+- **ES-89 · Must · Protect the maker's focus time.** An interruption costs more than the minutes it
+  takes. _Peopleware._ Check: human review.
+- **ES-90 · Never · Plan on overtime.** A plan that only works with long hours is a plan that does
+  not work. _Peopleware._ Check: human review.
+- **ES-91 · Should · Quality is the team's decision, not a slogan from above.** _Peopleware._ Check:
+  human review.
+
+### Positioning, from _The Business of Expertise_ (David C. Baker)
+
+- **ES-92 · Must · Be narrow on purpose.** A firm that does everything is compared on price; a firm
+  known for one thing is compared on nothing. _The Business of Expertise._ Check: human review.
+- **ES-93 · Must · Price the outcome, not the hours.** Hours price the time it took; the client is
+  buying what it changes. _The Business of Expertise._ Check: human review.
+- **ES-94 · Should · Say no to the wrong client.** The wrong client costs more than the empty month.
+  _The Business of Expertise._ Check: human review.
+
+### Interface, from _Refactoring UI_ (Adam Wathan and Steve Schoger)
+
+- **ES-95 · Must · Hierarchy before decoration.** One thing is the loudest on the screen, and it is
+  the thing the person came to do. _Refactoring UI._ Check: human review.
+- **ES-96 · Must · A small, fixed set of spacing and colour.** A scale used everywhere beats a
+  decision made every time. _Refactoring UI._ Check: human review.
+- **ES-97 · Never · Ship text that is hard to read.** Contrast, size and line length are not taste.
+  _Refactoring UI._ Check: Lighthouse, and HTML.
+
+### Contracts, from _The Tech Contracts Handbook_ (David W. Tollen)
+
+- **ES-98 · Must · Write the contract in language the client can read.** A clause nobody understands
+  is a clause that will be argued about. _The Tech Contracts Handbook._ Check: human review.
+- **ES-99 · Must · Say who owns what, what is promised, and where the liability ends.** _The Tech
+  Contracts Handbook._ Check: human review.
+- **ES-100 · Should · The payment terms in the contract match what the invoice actually does.** _The
+  Tech Contracts Handbook._ Check: human review.
+
+### Clients through content, from _They Ask, You Answer_ (Marcus Sheridan)
+
+- **ES-101 · Must · Answer the question the client is afraid to ask, price included.** The shop that
+  answers it is the shop that gets the call. _They Ask, You Answer._ Check: human review.
+- **ES-102 · Should · The person who does the work writes the answer.** _They Ask, You Answer._
+  Check: human review.
+
+### Support, from _The Effortless Experience_ (Matthew Dixon, Nick Toman and Rick DeLisi)
+
+- **ES-103 · Must · Reduce the client's effort, not raise their delight.** A cheerful reply that
+  still leaves them stuck is a failed reply. _The Effortless Experience._ Check: human review.
+- **ES-104 · Must · A second contact about the same thing is a failure, and it is written down as
+  one.** ES-63 records the cause; this records the repeat. _The Effortless Experience._ Check: human
+  review.
+- **ES-105 · Should · Let the client solve it themselves when they want to.** The answer, findable
+  without asking, is the best support there is. _The Effortless Experience._ Check: human review.
+
+## 18. Three more sources, and the list closes
+
+The last three, added on 2 January 2027: accessibility, privacy, and a security book that is about
+attacking the app rather than about a checklist. With them the list closes at thirty-two sources.
+
+### Accessibility, from the Web Content Accessibility Guidelines (WCAG 2.2)
+
+- **ES-106 · Must · Everything works without a mouse and without sight.** Every control is reachable
+  with Tab, has a name a screen reader can say, and shows where the focus is. _WCAG 2.2_ (2.1, 2.4,
+  4.1). Check: HTML, and Test through the keyboard test.
+- **ES-107 · Must · Text is readable: contrast, size and line length.** _WCAG 2.2_ (1.4). Check:
+  Lighthouse, and HTML.
+- **ES-108 · Should · No meaning carried by colour alone.** An error is a sentence, not a red border.
+  _WCAG 2.2_ (1.4.1). Check: human review.
+
+### Privacy, from the GDPR and Privacy by Design
+
+- **ES-109 · Must · Collect only what the app's job needs, and be able to say why for each field.**
+  _GDPR_ (data minimisation), _Privacy by Design._ Check: human review.
+- **ES-110 · Must · The person can see their data, take it out, and have it deleted.** _GDPR_ (access,
+  portability, erasure). Check: human review.
+- **ES-111 · Must · `PRIVACY.md` says what is stored, where, for how long and who can see it, before a
+  client sees the app.** _GDPR_ (transparency), `DEFINITION-OF-DONE.md`. Check: human review.
+
+### Attacking the app, from _The Web Application Hacker's Handbook_ (Stuttard and Pinto)
+
+- **ES-112 · Never · Ship a debug page, an admin path or a test endpoint to production.** _The Web
+  Application Hacker's Handbook._ Check: Semgrep, and human review.
+- **ES-113 · Must · Break into the app on purpose before a client does: the login, the upload, the form
+  that writes, and the address bar.** _The Web Application Hacker's Handbook._ Check: human review.
+
 The Arabic copy of this file is [ENGINEERING-STANDARDS.ar.md](ENGINEERING-STANDARDS.ar.md). The two
 say the same thing and change together: a rule added to one is added to the other in the same pull
 request.
