@@ -29,9 +29,12 @@ test('the fallback reads the diff, can refuse, and never approves', () => {
   const script = read('scripts/second-reviewer.js');
   const flow = read('.github/workflows/review-fallback.yml');
   expect(flow).toContain('node scripts/second-reviewer.js');
-  expect(flow).toContain('models: read');
+  expect(flow).toContain('ollama pull "$MODEL"');
   expect(flow).toContain('pull-requests: write');
   expect(script).toContain("verdict === 'changes' ? 'REQUEST_CHANGES' : 'COMMENT'");
+  // The model runs in the runner, on the loopback address: GitHub Models was retired on 30 July 2026.
+  expect(script).toContain('http://127.0.0.1:11434/v1/chat/completions');
+  expect(script).not.toContain('models.github.ai');
   expect(script).not.toContain("'APPROVE'");
   // Silence is not a pass: no verdict means nothing is posted and the run fails.
   expect(script).toContain("return 'failed'");
