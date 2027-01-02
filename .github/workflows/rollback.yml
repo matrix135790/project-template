@@ -1,0 +1,84 @@
+name: rollback
+
+# Back to the last good version, in one run. Start this workflow, type the tag or commit to go back
+# to, and it tests and publishes exactly that. It is the same publish path as `deploy`, so a
+# rollback is not a second way to ship: it is the same way, pointed at an older commit.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Tag or commit to go back to (for example v0.1.0)'
+        required: true
+        type: string
+      confirm:
+        description: 'Type ROLLBACK to publish this older version'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  confirm:
+    name: Confirm the person meant it
+    runs-on: ubuntu-latest
+    steps:
+      - name: The word is ROLLBACK
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+          REF: ${{ inputs.ref }}
+        run: |
+          if [ "$CONFIRM" != "ROLLBACK" ]; then
+            echo "::error::Type ROLLBACK to publish an older version. Nothing was published."
+            exit 1
+          fi
+          if [ -z "$REF" ]; then
+            echo "::error::Name the tag or commit to go back to."
+            exit 1
+          fi
+          echo "Going back to $REF."
+
+  build:
+    name: Build and test the version we are going back to
+    needs: confirm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run the tests on the sources
+        run: npm test
+      - name: Build the published site
+        run: npm run build
+      - name: Run the same tests against the built site
+        run: npx playwright test -c playwright.site.config.js
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    name: Publish the older version
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
