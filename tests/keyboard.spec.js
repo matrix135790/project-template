@@ -13,12 +13,9 @@ test('the page can be used with the keyboard alone', async ({ page }) => {
 
   // Tab until the button has focus, and fail if it never does.
   let reached = false;
-  for (let i = 0; i < 15; i += 1) {
+  for (let i = 0; i < 15 && !reached; i += 1) {
     await page.keyboard.press('Tab');
-    if (await add.evaluate((el) => el === document.activeElement)) {
-      reached = true;
-      break;
-    }
+    reached = await add.evaluate((el) => el === el.ownerDocument.activeElement);
   }
   expect(reached, 'the Add one button is reachable with Tab alone').toBe(true);
 
