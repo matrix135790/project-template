@@ -48,6 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       down: ${{ steps.check.outputs.down }}
+      errors: ${{ steps.errors.outputs.errors }}
       target: ${{ steps.versions.outputs.target }}
     steps:
       - uses: actions/checkout@v7
@@ -131,8 +132,40 @@ jobs:
             echo "The site answered. No rollback."
           fi
 
+      # The second half of C2: a site that still answers 200 while errors climb is broken too.
+      # The token lives in the repository secret SENTRY_AUTH_TOKEN. Without it this step says so
+      # and rolls nothing back, rather than pretending the check ran.
+      - name: Did errors climb after this release
+        id: errors
+        env:
+          SENTRY_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: mohamed-k0q
+          SENTRY_PROJECT: project-template
+          ERROR_LIMIT: '5'
+        run: |
+          set -uo pipefail
+          if [ -z "${SENTRY_TOKEN:-}" ]; then
+            echo "::warning::The error-rate check is not configured: add the repository secret SENTRY_AUTH_TOKEN. Nothing was rolled back for errors."
+            echo "errors=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          count="$(curl -sS -H "Authorization: Bearer $SENTRY_TOKEN" "https://sentry.io/api/0/projects/$SENTRY_ORG/$SENTRY_PROJECT/issues/?query=is:unresolved&statsPeriod=1h" | jq "if type == \"array\" then length else -1 end" 2>/dev/null || echo -1)"
+          echo "Unresolved issues seen in the last hour: $count (limit $ERROR_LIMIT)"
+          if [ "$count" -lt 0 ]; then
+            echo "::warning::The error count could not be read from Sentry, so nothing was rolled back for errors."
+            echo "errors=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$count" -gt "$ERROR_LIMIT" ]; then
+            echo "errors=true" >> "$GITHUB_OUTPUT"
+            echo "Errors climbed past $ERROR_LIMIT after the release. This is a rollback condition."
+          else
+            echo "errors=false" >> "$GITHUB_OUTPUT"
+            echo "Errors are under the limit. No rollback for errors."
+          fi
+
       - name: Say what is about to happen, where someone will see it
-        if: steps.check.outputs.down == 'true'
+        if: steps.check.outputs.down == 'true' || steps.errors.outputs.errors == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TARGET: ${{ steps.versions.outputs.target }}
