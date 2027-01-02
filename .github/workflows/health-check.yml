@@ -18,7 +18,7 @@ name: health-check
 # a down site as far as this file is concerned, and the whole chain runs.
 on:
   workflow_run:
-    workflows: ["deploy"]
+    workflows: ['deploy']
     types: [completed]
   workflow_dispatch:
     inputs:
